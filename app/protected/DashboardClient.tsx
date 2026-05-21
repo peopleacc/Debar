@@ -19,6 +19,10 @@ type Room = {
     now_playing_title: string | null
     now_playing_artist: string | null
     created_at: string
+    users?: {
+        name: string
+        image: string
+    } | null
 }
 
 export default function DashboardClient({ session }: Props) {
