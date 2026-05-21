@@ -37,7 +37,7 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                     setIsPlaying(data.is_playing ?? false)
                     let ts = data.playback_position ?? 0
                     if (!isHost) {
-                        ts += 1 // kompensasi latency 1 detik
+                        ts += 2 // kompensasi latency 2 detik
                     }
                     setCurrentTimestamp(ts)
                     if (data.now_playing_yt_id) {
@@ -65,7 +65,7 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                 setIsPlaying(data.is_playing)
                 let ts = data.playback_position ?? 0
                 if (!isHost) {
-                    ts += 1 // kompensasi latency 1 detik
+                    ts += 2 // kompensasi latency 2 detik
                 }
                 setCurrentTimestamp(ts)
                 if (data.now_playing_yt_id) {
