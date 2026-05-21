@@ -36,7 +36,7 @@ export default function NowPlaying() {
         <div className="np">
             <div className="np-cover-wrap">
                 <img
-                    src={currentTrack.coverUrl}
+                    src={currentTrack.coverUrl || undefined}
                     alt={currentTrack.title}
                     className="np-cover"
                 />

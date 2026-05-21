@@ -91,7 +91,7 @@ export default function SearchBar({ roomId, userId }: { roomId: string; userId: 
             <ul className="search-results">
                 {results.map((track) => (
                     <li key={track.videoId} className="search-result-item">
-                        <img src={track.thumbnail} alt={track.title} className="search-thumb" />
+                        <img src={track.thumbnail || undefined} alt={track.title} className="search-thumb" />
                         <div className="search-track-info">
                             <div className="search-track-title">{track.title}</div>
                             <div className="search-track-meta">{track.author} • {track.duration}</div>

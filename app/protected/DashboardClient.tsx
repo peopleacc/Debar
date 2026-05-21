@@ -175,7 +175,7 @@ export default function DashboardClient({ session }: Props) {
                             onClick={() => setShowProfile(!showProfile)}
                         >
                             <img
-                                src={session.user.image}
+                                src={session.user.image || undefined}
                                 alt={session.user.name}
                                 className="dash-avatar"
                             />
@@ -188,7 +188,7 @@ export default function DashboardClient({ session }: Props) {
                         {showProfile && (
                             <div className="dash-profile-dropdown">
                                 <div className="dash-dropdown-info">
-                                    <img src={session.user.image} alt="" className="dash-dropdown-avatar" />
+                                    <img src={session.user.image || undefined} alt="" className="dash-dropdown-avatar" />
                                     <div>
                                         <p className="dash-dropdown-name">{session.user.name}</p>
                                         <p className="dash-dropdown-email">{session.user.email}</p>

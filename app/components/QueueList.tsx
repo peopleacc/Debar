@@ -152,7 +152,7 @@ export default function QueueList({ roomId, isHost }: { roomId: string; isHost: 
                         title={isHost ? `Putar "${item.title}" sekarang` : ''}
                     >
                         <span className="queue-num">{i + 1}</span>
-                        <img src={item.coverUrl} alt={item.title} className="queue-thumb" />
+                        <img src={item.coverUrl || undefined} alt={item.title} className="queue-thumb" />
                         <div className="queue-info">
                             <div className="queue-item-title">{item.title}</div>
                             <div className="queue-item-artist">{item.artist}</div>
