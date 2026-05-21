@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     // Convert setiap track name → cari YouTube ID-nya
     const results = await Promise.all(
         tracks.slice(0, 50).map(async (track: any) => {
-            const query = `${track.name} ${track.artists?.[0]?.name ?? ''} lyrics`
+            const query = `lirik lagu ${track.name} ${track.artists?.[0]?.name ?? ''}`
             
             try {
                 const result = await yts.GetListByKeyword(query, false, 1, [{type: 'video'}])

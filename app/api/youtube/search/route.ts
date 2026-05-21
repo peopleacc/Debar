@@ -13,7 +13,7 @@ export async function GET(req: Request) {
     const hasSpecialKeyword = specialKeywords.some(keyword => lowerQuery.includes(keyword))
     
     if (!hasSpecialKeyword) {
-        query = `${query} lyrics`
+        query = `lirik lagu ${query}`
     }
 
     try {
