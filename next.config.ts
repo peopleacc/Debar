@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 // @ts-ignore - Mengabaikan peringatan tipe bawaan jika belum ter-update
 const nextConfig: NextConfig = {
-  // Config kosong
+  serverExternalPackages: ['cheerio', 'yt-search', 'spotify-url-info'],
 };
 
 export default nextConfig;
