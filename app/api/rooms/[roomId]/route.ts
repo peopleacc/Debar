@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 
-export async function GET(req: Request, { params }: { params: { roomId: string } }) {
-    const { roomId } = params
+export async function GET(req: Request, { params }: { params: Promise<{ roomId: string }> }) {
+    const { roomId } = await params
 
     if (!roomId) return NextResponse.json({ error: 'roomId required' }, { status: 400 })
 
