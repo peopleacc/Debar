@@ -8,15 +8,24 @@ export async function GET(req: Request) {
     if (!query) return NextResponse.json({ error: 'Query kosong' }, { status: 400 })
 
     try {
-        const result = await YouTube.search(query, { limit: 8, type: 'video' })
+        let result
+        try {
+            result = await YouTube.search(query, { limit: 8, type: 'video' })
+        } catch (err) {
+            // Fallback jika YouTube mengubah struktur HTML dan type: 'video' error
+            result = await YouTube.search(query, { limit: 8 })
+        }
         
-        const videos = result.map((v: any) => ({
-            videoId: v.id,
-            title: v.title,
-            author: v.channel?.name || 'Unknown',
-            thumbnail: v.thumbnail?.url || '',
-            duration: v.durationFormatted,
-        }))
+        // Filter result yang valid
+        const videos = result
+            .filter((v: any) => v.id && v.title)
+            .map((v: any) => ({
+                videoId: v.id,
+                title: v.title,
+                author: v.channel?.name || 'Unknown',
+                thumbnail: v.thumbnail?.url || '',
+                duration: v.durationFormatted || '0:00',
+            }))
 
         return NextResponse.json(videos)
     } catch (error) {

@@ -20,7 +20,12 @@ export async function POST(req: Request) {
             const query = `${track.name} ${track.artists?.[0]?.name ?? ''}`
             
             try {
-                const yt = await YouTube.search(query, { limit: 1, type: 'video' })
+                let yt
+                try {
+                    yt = await YouTube.search(query, { limit: 1, type: 'video' })
+                } catch (err) {
+                    yt = await YouTube.search(query, { limit: 1 })
+                }
                 const video = yt[0]
                 
                 return {
