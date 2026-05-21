@@ -3,9 +3,17 @@ import YouTube from 'youtube-sr'
 
 export async function GET(req: Request) {
     const { searchParams } = new URL(req.url)
-    const query = searchParams.get('q')
-
+    let query = searchParams.get('q')
     if (!query) return NextResponse.json({ error: 'Query kosong' }, { status: 400 })
+
+    // Opsi 1 Pintar: Tambahkan "lyrics" secara otomatis jika tidak ada kata kunci khusus
+    const lowerQuery = query.toLowerCase()
+    const specialKeywords = ['live', 'cover', 'karaoke', 'instrumental', 'remix', 'official audio', 'lyrics', 'lirik']
+    const hasSpecialKeyword = specialKeywords.some(keyword => lowerQuery.includes(keyword))
+    
+    if (!hasSpecialKeyword) {
+        query = `${query} lyrics`
+    }
 
     try {
         let result
