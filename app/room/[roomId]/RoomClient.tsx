@@ -35,7 +35,11 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                 }
                 if (data) {
                     setIsPlaying(data.is_playing ?? false)
-                    setCurrentTimestamp(data.playback_position ?? 0)
+                    let ts = data.playback_position ?? 0
+                    if (!isHost) {
+                        ts += 1
+                    }
+                    setCurrentTimestamp(ts)
                     if (data.now_playing_yt_id) {
                         setCurrentTrack({
                             ytVideoId: data.now_playing_yt_id,
@@ -59,8 +63,11 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
             }, (payload) => {
                 const data = payload.new
                 setIsPlaying(data.is_playing)
-                // Baca playback_position dari payload realtime
-                setCurrentTimestamp(data.playback_position ?? 0)
+                let ts = data.playback_position ?? 0
+                if (!isHost) {
+                    ts += 1 // kompensasi latency 1 detik
+                }
+                setCurrentTimestamp(ts)
                 if (data.now_playing_yt_id) {
                     setCurrentTrack({
                         ytVideoId: data.now_playing_yt_id,
