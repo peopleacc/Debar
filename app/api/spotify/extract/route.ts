@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import yts from 'yt-search'
+import YouTube from 'youtube-sr'
 
 const spotifyUrlInfo = require('spotify-url-info')
 const { getTracks } = spotifyUrlInfo(fetch)
@@ -18,13 +18,24 @@ export async function POST(req: Request) {
     const results = await Promise.all(
         tracks.slice(0, 50).map(async (track: any) => {
             const query = `${track.name} ${track.artists?.[0]?.name ?? ''}`
-            const yt = await yts(query)
-            const video = yt.videos[0]
-            return {
-                youtube_video_id: video?.videoId ?? null,
-                title: track.name,
-                artist: track.artists?.[0]?.name ?? '',
-                cover_url: track.album?.images?.[0]?.url ?? '',
+            
+            try {
+                const yt = await YouTube.search(query, { limit: 1, type: 'video' })
+                const video = yt[0]
+                
+                return {
+                    youtube_video_id: video?.id ?? null,
+                    title: track.name,
+                    artist: track.artists?.[0]?.name ?? '',
+                    cover_url: track.album?.images?.[0]?.url ?? '',
+                }
+            } catch (err) {
+                return {
+                    youtube_video_id: null,
+                    title: track.name,
+                    artist: track.artists?.[0]?.name ?? '',
+                    cover_url: track.album?.images?.[0]?.url ?? '',
+                }
             }
         })
     )
