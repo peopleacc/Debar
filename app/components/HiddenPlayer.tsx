@@ -1,0 +1,158 @@
+'use client'
+import { useEffect, useRef, useCallback } from 'react'
+import YouTube, { YouTubePlayer } from 'react-youtube'
+import { useRoomStore } from '@/store/roomStore'
+import { supabase } from '@/lib/supabase'
+
+type Props = {
+    isHost: boolean
+    roomId: string
+    onEnded?: () => void
+}
+
+export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
+    const playerRef = useRef<YouTubePlayer | null>(null)
+    const { currentTrack, isPlaying, currentTimestamp, queue, setQueue, setCurrentTrack, setIsPlaying } = useRoomStore()
+    // Ref to track the last video ID to detect track changes
+    const lastVideoIdRef = useRef<string | null>(null)
+
+    // Host: kirim timestamp ke Supabase tiap 5 detik via API
+    useEffect(() => {
+        if (!isHost) return
+        const interval = setInterval(async () => {
+            if (!playerRef.current) return
+            try {
+                const ts = playerRef.current.getCurrentTime()
+                // Simpan timestamp ke DB agar listener bisa sync
+                await fetch('/api/rooms/update-timestamp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ roomId, currentTimestamp: Math.floor(ts) }),
+                })
+            } catch (err) {
+                console.error('Gagal update timestamp:', err)
+            }
+        }, 5000)
+        return () => clearInterval(interval)
+    }, [isHost, roomId])
+
+    // Listener: sync jika gap > 3 detik
+    useEffect(() => {
+        if (isHost || !playerRef.current) return
+        try {
+            const ts = playerRef.current.getCurrentTime()
+            if (Math.abs(ts - currentTimestamp) > 3) {
+                playerRef.current?.seekTo(currentTimestamp, true)
+            }
+        } catch (err) {
+            // Abaikan error jika player belum sepenuhnya siap
+        }
+    }, [currentTimestamp, isHost])
+
+    // Play/pause saat isPlaying berubah
+    useEffect(() => {
+        if (!playerRef.current) return
+        if (isPlaying) {
+            playerRef.current.playVideo()
+        } else {
+            playerRef.current.pauseVideo()
+        }
+    }, [isPlaying])
+
+    // Broadcast queue updated helper
+    const broadcastQueueUpdate = useCallback(() => {
+        const ch = supabase.channel(`queue-notify:${roomId}`)
+        ch.subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+                ch.send({ type: 'broadcast', event: 'queue_updated', payload: {} })
+                // Cleanup after sending
+                setTimeout(() => supabase.removeChannel(ch), 1000)
+            }
+        })
+    }, [roomId])
+
+    // Auto-play next song when current ends (Host only)
+    const handleEnded = useCallback(async () => {
+        if (onEnded) {
+            onEnded()
+            return
+        }
+
+        if (queue.length === 0) {
+            // Tidak ada lagu lagi, set not playing
+            setIsPlaying(false)
+            await fetch('/api/rooms/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ roomId, track: null, isPlaying: false, currentTimestamp: 0 }),
+            })
+            return
+        }
+
+        const next = queue[0]
+        const remaining = queue.slice(1)
+
+        // Mark lagu sekarang sebagai FINISHED di DB
+        if (currentTrack) {
+            await supabase
+                .from('room_queue')
+                .update({ status: 'FINISHED' })
+                .eq('room_id', roomId)
+                .eq('youtube_video_id', currentTrack.ytVideoId)
+                .eq('status', 'PLAYING')
+        }
+
+        // Mark lagu berikutnya sebagai PLAYING
+        await supabase
+            .from('room_queue')
+            .update({ status: 'PLAYING' })
+            .eq('room_id', roomId)
+            .eq('youtube_video_id', next.ytVideoId)
+            .eq('status', 'PENDING')
+
+        setCurrentTrack(next)
+        setQueue(remaining)
+
+        // Broadcast perubahan Now Playing ke semua listener
+        await fetch('/api/rooms/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ roomId, track: next, isPlaying: true, currentTimestamp: 0 }),
+        })
+
+        // Broadcast queue updated
+        broadcastQueueUpdate()
+    }, [queue, currentTrack, roomId, onEnded, setCurrentTrack, setQueue, setIsPlaying, broadcastQueueUpdate])
+
+    if (!currentTrack) return null
+
+    return (
+        <YouTube
+            key={currentTrack.ytVideoId}
+            videoId={currentTrack.ytVideoId}
+            opts={{
+                width: '0',
+                height: '0',
+                playerVars: { autoplay: 1, controls: 0 },
+            }}
+            onReady={(e) => {
+                playerRef.current = e.target
+
+                // Listener: seekTo timestamp yang tersimpan di DB saat pertama kali load
+                if (!isHost && currentTimestamp > 0) {
+                    e.target.seekTo(currentTimestamp, true)
+                }
+
+                if (isPlaying) {
+                    e.target.playVideo()
+                }
+            }}
+            onStateChange={async (e) => {
+                // 0 = ENDED
+                if (e.data === 0 && isHost) {
+                    await handleEnded()
+                }
+            }}
+        />
+    )
+}

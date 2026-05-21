@@ -1,0 +1,427 @@
+/* ===== Room Page Design ===== */
+/* Primary: #000000 | Accent: #5682B1 */
+
+/* ===== Room Page Container ===== */
+.room-page {
+    min-height: 100vh;
+    background: #000000;
+    color: #f0f0f0;
+    font-family: var(--font-inter, 'Inter', sans-serif);
+    display: flex;
+    flex-direction: column;
+}
+
+/* ===== Top Bar ===== */
+.room-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 60px;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-bottom: 1px solid rgba(86, 130, 177, 0.1);
+    flex-shrink: 0;
+    z-index: 50;
+    gap: 16px;
+}
+
+.room-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.room-back-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    color: #aaa;
+    text-decoration: none;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+
+.room-back-btn:hover {
+    background: rgba(86, 130, 177, 0.1);
+    color: #5682B1;
+    border-color: rgba(86, 130, 177, 0.2);
+}
+
+.room-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.room-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.room-code-badge {
+    padding: 3px 10px;
+    background: rgba(86, 130, 177, 0.1);
+    border: 1px solid rgba(86, 130, 177, 0.2);
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #5682B1;
+    font-family: monospace;
+    flex-shrink: 0;
+}
+
+/* Mode Switcher */
+.room-mode-switcher {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.room-mode-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    background: transparent;
+    border: none;
+    border-radius: 9px;
+    color: #777;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.25s;
+    white-space: nowrap;
+}
+
+.room-mode-btn:hover {
+    color: #bbb;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.room-mode-btn.active {
+    background: rgba(86, 130, 177, 0.15);
+    color: #5682B1;
+    box-shadow: 0 2px 8px rgba(86, 130, 177, 0.1);
+}
+
+.room-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.room-role-badge {
+    padding: 6px 14px;
+    background: rgba(86, 130, 177, 0.08);
+    border: 1px solid rgba(86, 130, 177, 0.12);
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #7DA8D4;
+}
+
+/* ===== Main 3-Column Layout ===== */
+.room-main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 280px 1fr 320px;
+    gap: 16px;
+    padding: 16px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Columns */
+.room-col-left,
+.room-col-center,
+.room-col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* ===== Panel Cards ===== */
+.room-panel {
+    background: #0a0a0a;
+    border: 1px solid rgba(86, 130, 177, 0.08);
+    border-radius: 14px;
+    padding: 16px;
+    overflow: hidden;
+}
+
+.room-panel-grow {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* Scrollbar Styling */
+.room-panel-grow::-webkit-scrollbar {
+    width: 4px;
+}
+
+.room-panel-grow::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.room-panel-grow::-webkit-scrollbar-thumb {
+    background: rgba(86, 130, 177, 0.2);
+    border-radius: 4px;
+}
+
+.room-panel-grow::-webkit-scrollbar-thumb:hover {
+    background: rgba(86, 130, 177, 0.4);
+}
+
+.room-panel-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.room-panel-title svg {
+    color: #5682B1;
+    flex-shrink: 0;
+}
+
+/* ===== Now Playing Panel ===== */
+.room-now-playing-panel {
+    text-align: center;
+}
+
+/* ===== Lyrics Panel ===== */
+.room-lyrics-panel {
+    display: flex;
+    flex-direction: column;
+}
+
+.room-lyrics-content {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100px;
+}
+
+.room-lyrics-placeholder {
+    color: #444;
+    font-size: 14px;
+    text-align: center;
+    line-height: 1.8;
+}
+
+/* ===== Queue Panel ===== */
+.room-queue-panel {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.room-queue-panel::-webkit-scrollbar {
+    width: 4px;
+}
+
+.room-queue-panel::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.room-queue-panel::-webkit-scrollbar-thumb {
+    background: rgba(86, 130, 177, 0.2);
+    border-radius: 4px;
+}
+
+/* ===== Members Toggle ===== */
+.room-members-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 16px;
+    background: #0a0a0a;
+    border: 1px solid rgba(86, 130, 177, 0.08);
+    border-radius: 14px;
+    color: #aaa;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.room-members-toggle:hover {
+    background: rgba(86, 130, 177, 0.06);
+    color: #5682B1;
+    border-color: rgba(86, 130, 177, 0.15);
+}
+
+.room-members-toggle svg:first-child {
+    color: #5682B1;
+}
+
+.room-chevron {
+    margin-left: auto;
+    transition: transform 0.25s;
+}
+
+.room-chevron.open {
+    transform: rotate(180deg);
+}
+
+.room-members-list {
+    background: #0a0a0a;
+    border: 1px solid rgba(86, 130, 177, 0.08);
+    border-radius: 14px;
+    padding: 8px;
+    animation: room-slide-down 0.2s ease;
+}
+
+@keyframes room-slide-down {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.room-member-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #ccc;
+    transition: background 0.15s;
+}
+
+.room-member-item:hover {
+    background: rgba(86, 130, 177, 0.06);
+}
+
+.room-member-dot {
+    width: 8px;
+    height: 8px;
+    background: #4CAF50;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 6px rgba(76, 175, 80, 0.4);
+}
+
+.room-members-empty {
+    padding: 12px;
+    font-size: 12px;
+    color: #555;
+    text-align: center;
+}
+
+/* ===== Chat Panel ===== */
+.room-chat-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 200px;
+}
+
+/* ===== Listener Mode Message ===== */
+.room-listener-msg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    text-align: center;
+    padding: 40px 20px;
+}
+
+.room-listener-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.6;
+}
+
+.room-listener-msg h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #5682B1;
+    margin-bottom: 8px;
+}
+
+.room-listener-msg p {
+    font-size: 14px;
+    color: #666;
+    line-height: 1.6;
+    max-width: 240px;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 1200px) {
+    .room-main {
+        grid-template-columns: 240px 1fr 280px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .room-main {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto;
+        overflow-y: auto;
+    }
+
+    .room-col-left {
+        grid-column: 1 / -1;
+    }
+
+    .room-mode-switcher {
+        display: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .room-topbar {
+        padding: 0 12px;
+        height: 52px;
+    }
+
+    .room-main {
+        grid-template-columns: 1fr;
+        padding: 12px;
+        gap: 12px;
+    }
+
+    .room-col-left {
+        grid-column: auto;
+    }
+
+    .room-mode-switcher {
+        display: none;
+    }
+
+    .room-role-badge {
+        font-size: 12px;
+        padding: 4px 10px;
+    }
+}

@@ -1,0 +1,236 @@
+'use client'
+import { useEffect, useState, useRef } from 'react'
+import { supabase } from '@/lib/supabase'
+import { useRoomStore } from '@/store/roomStore'
+import SearchBar from '@/app/components/SearchBar'
+import SpotifyImport from '@/app/components/SpotifyImport'
+import QueueList from '@/app/components/QueueList'
+import HiddenPlayer from '@/app/components/HiddenPlayer'
+import PlayerControls from '@/app/components/PlayerControl'
+import NowPlaying from '@/app/components/NowPlaying'
+import LiveChat from '@/app/components/LiveChat'
+import './room.css'
+
+type Props = {
+    roomId: string
+    roomCode: string
+    roomName: string
+    userId: string
+    userName: string
+    isHost: boolean
+}
+
+export default function RoomClient({ roomId, roomCode, roomName, userId, userName, isHost }: Props) {
+    const { setCurrentTrack, setIsPlaying, setCurrentTimestamp } = useRoomStore()
+    const [showMembers, setShowMembers] = useState(false)
+    const [members, setMembers] = useState<{ id: string; name: string; image: string }[]>([])
+
+    useEffect(() => {
+        // Ambil data awal dari database saat pertama kali load (menggunakan Client/RLS)
+        supabase.from('rooms').select('*').eq('id', roomId).single()
+            .then(({ data, error }) => {
+                if (error) {
+                    console.error('Gagal ambil data room (Cek izin RLS di Supabase!):', error)
+                    return
+                }
+                if (data) {
+                    setIsPlaying(data.is_playing ?? false)
+                    setCurrentTimestamp(data.playback_position ?? 0)
+                    if (data.now_playing_yt_id) {
+                        setCurrentTrack({
+                            ytVideoId: data.now_playing_yt_id,
+                            title: data.now_playing_title ?? '',
+                            artist: data.now_playing_artist ?? '',
+                            coverUrl: data.now_playing_cover ?? '',
+                        })
+                    }
+                }
+            })
+
+
+        // Subscribe Realtime ke perubahan tabel rooms (Now Playing state)
+        const channel = supabase
+            .channel(`room:${roomId}`)
+            .on('postgres_changes', {
+                event: 'UPDATE',
+                schema: 'public',
+                table: 'rooms',
+                filter: `id=eq.${roomId}`
+            }, (payload) => {
+                const data = payload.new
+                setIsPlaying(data.is_playing)
+                // Baca playback_position dari payload realtime
+                setCurrentTimestamp(data.playback_position ?? 0)
+                if (data.now_playing_yt_id) {
+                    setCurrentTrack({
+                        ytVideoId: data.now_playing_yt_id,
+                        title: data.now_playing_title ?? '',
+                        artist: data.now_playing_artist ?? '',
+                        coverUrl: data.now_playing_cover ?? '',
+                    })
+                }
+            })
+            .subscribe()
+
+        // Track presence (siapa yang online)
+        const presenceChannel = supabase.channel(`presence:${roomId}`)
+        presenceChannel
+            .on('presence', { event: 'sync' }, () => {
+                const state = presenceChannel.presenceState()
+                const onlineMembers = Object.values(state).flat().map((p: any) => ({
+                    id: p.userId,
+                    name: p.userName,
+                    image: p.userImage || '',
+                }))
+                setMembers(onlineMembers)
+            })
+            .subscribe(async (status) => {
+                if (status === 'SUBSCRIBED') {
+                    await presenceChannel.track({
+                        userId,
+                        userName,
+                        userImage: '',
+                        online_at: new Date().toISOString(),
+                    })
+                }
+            })
+
+        return () => {
+            supabase.removeChannel(channel)
+            supabase.removeChannel(presenceChannel)
+        }
+    }, [roomId, isHost, userId, userName])
+
+    // Mekanisme otomatis hapus room jika kosong
+    const membersCountRef = useRef(members.length)
+    useEffect(() => {
+        membersCountRef.current = members.length
+    }, [members.length])
+
+    useEffect(() => {
+        const handleUnload = () => {
+            // Jika kita adalah orang terakhir di room ini
+            if (membersCountRef.current <= 1) {
+                navigator.sendBeacon(`/api/rooms/delete?roomId=${roomId}`)
+            }
+        }
+        window.addEventListener('beforeunload', handleUnload)
+        return () => window.removeEventListener('beforeunload', handleUnload)
+    }, [roomId])
+
+    const handleLeaveRoom = (e: React.MouseEvent) => {
+        if (members.length <= 1) {
+            navigator.sendBeacon(`/api/rooms/delete?roomId=${roomId}`)
+        }
+        // Biarkan link <a> melanjutkan navigasi bawaannya
+    }
+
+    return (
+        <div className="room-page">
+            {/* Hidden Audio Engine */}
+            <HiddenPlayer isHost={isHost} roomId={roomId} />
+
+            {/* ===== TOP BAR ===== */}
+            <header className="room-topbar">
+                <div className="room-topbar-left">
+                    <a href="/protected" className="room-back-btn" onClick={handleLeaveRoom}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="15 18 9 12 15 6" />
+                        </svg>
+                    </a>
+                    <div className="room-info">
+                        <h1 className="room-title">{roomName || `Room ${roomCode}`}</h1>
+                        <span className="room-code-badge">{roomCode}</span>
+                    </div>
+                </div>
+                <div className="room-topbar-right">
+                    <span className="room-role-badge">{isHost ? '👑 Host' : '🎧 Listener'}</span>
+                </div>
+            </header>
+
+            {/* ===== MAIN 3-COLUMN LAYOUT ===== */}
+            <main className="room-main">
+
+                {/* LEFT COLUMN — Search & Spotify */}
+                <aside className="room-col-left">
+                    {isHost && (
+                        <>
+                            <div className="room-panel">
+                                <h3 className="room-panel-title">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><path d="M8 14.5c1 1 2.5 2 4 2s3-1 4-2" /><path d="M9 9h.01" /><path d="M15 9h.01" /></svg>
+                                    Import Spotify
+                                </h3>
+                                <SpotifyImport roomId={roomId} userId={userId} />
+                            </div>
+
+                            <div className="room-panel room-panel-grow">
+                                <h3 className="room-panel-title">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                                    Cari Musik
+                                </h3>
+                                <SearchBar roomId={roomId} userId={userId} />
+                            </div>
+                        </>
+                    )}
+
+                    {!isHost && (
+                        <div className="room-panel room-panel-grow">
+                            <div className="room-listener-msg">
+                                <span className="room-listener-icon">🎧</span>
+                                <h3>Mode Listener</h3>
+                                <p>Nikmati musik yang sedang diputar oleh Host. Kamu bisa mengobrol di Live Chat!</p>
+                            </div>
+                        </div>
+                    )}
+                </aside>
+
+                <section className="room-col-center">
+                    <div className="room-panel room-now-playing-panel room-panel-grow">
+                        <NowPlaying />
+                        {isHost && <PlayerControls roomId={roomId} userId={userId} />}
+                    </div>
+                </section>
+
+                {/* RIGHT COLUMN — Queue + Members + Chat */}
+                <aside className="room-col-right">
+                    <div className="room-panel room-queue-panel">
+                        <QueueList roomId={roomId} isHost={isHost} />
+                    </div>
+
+                    {/* Members Button */}
+                    <button
+                        className="room-members-toggle"
+                        onClick={() => setShowMembers(!showMembers)}
+                    >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                        Anggota Online ({members.length})
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`room-chevron ${showMembers ? 'open' : ''}`}>
+                            <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                    </button>
+
+                    {showMembers && (
+                        <div className="room-members-list">
+                            {members.length === 0 ? (
+                                <p className="room-members-empty">Tidak ada anggota online</p>
+                            ) : (
+                                members.map((m) => (
+                                    <div key={m.id} className="room-member-item">
+                                        <div className="room-member-dot" />
+                                        <span>{m.name}</span>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    )}
+
+                    <div className="room-panel room-panel-grow room-chat-panel">
+                        <LiveChat roomId={roomId} userId={userId} userName={userName} />
+                    </div>
+                </aside>
+            </main>
+        </div>
+    )
+}

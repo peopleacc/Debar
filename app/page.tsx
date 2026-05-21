@@ -1,65 +1,194 @@
-import Image from "next/image";
+import Link from "next/link";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="landing-page">
+      {/* ===== NAVBAR ===== */}
+      <nav className="landing-nav">
+        <div className="logo">
+          <span className="icon">🎵</span>
+          <span>Debar</span>
+        </div>
+        <div className="nav-links">
+          <a href="#features">Fitur</a>
+          <a href="#how-it-works">Cara Kerja</a>
+          <Link href="/login" className="btn-login-nav">
+            Masuk
+          </Link>
+        </div>
+      </nav>
+
+      {/* ===== HERO SECTION ===== */}
+      <section className="hero-section">
+        {/* Background Orbs */}
+        <div className="hero-bg-orb orb-1" />
+        <div className="hero-bg-orb orb-2" />
+        <div className="hero-bg-orb orb-3" />
+
+        <div className="hero-badge">
+          <span>🎧</span>
+          <span>Gratis untuk semua orang</span>
+        </div>
+
+        <h1 className="hero-title">
+          Dengarkan Musik{" "}
+          <span className="gradient-text">Bersama Teman</span>
+        </h1>
+
+        <p className="hero-subtitle">
+          Buat room, undang teman, pilih lagu — dan nikmati pengalaman
+          mendengarkan musik secara real-time bersama-sama. Tanpa perlu akun
+          Spotify Premium.
+        </p>
+
+        <div className="hero-buttons">
+          <Link href="/login" className="btn-primary">
+            🎶 Mulai Dengarkan
+          </Link>
+          <a href="#features" className="btn-secondary">
+            Pelajari Lebih Lanjut
+          </a>
+        </div>
+
+        {/* Equalizer Animation */}
+        <div className="equalizer">
+          <div className="bar" />
+          <div className="bar" />
+          <div className="bar" />
+          <div className="bar" />
+          <div className="bar" />
+        </div>
+      </section>
+
+      {/* ===== FEATURES SECTION ===== */}
+      <section className="features-section" id="features">
+        <p className="section-label">Fitur Unggulan</p>
+        <h2 className="section-title">
+          Semua yang kamu butuhkan untuk party musik virtual
+        </h2>
+
+        <div className="features-grid">
+          <div className="feature-card">
+            <div className="icon-wrapper green">🔍</div>
+            <h3>Cari Lagu Langsung</h3>
+            <p>
+              Ketik judul lagu di search bar dan langsung temukan jutaan lagu
+              dari YouTube. Tambahkan ke antrean dengan satu klik.
+            </p>
+          </div>
+
+          <div className="feature-card">
+            <div className="icon-wrapper purple">🔗</div>
+            <h3>Import Playlist Spotify</h3>
+            <p>
+              Punya playlist Spotify favorit? Cukup paste link-nya dan semua
+              lagunya otomatis masuk ke antrean room kamu.
+            </p>
+          </div>
+
+          <div className="feature-card">
+            <div className="icon-wrapper pink">🎧</div>
+            <h3>Sinkron Real-time</h3>
+            <p>
+              Semua orang di room mendengar lagu yang sama di detik yang sama.
+              Powered by WebSocket untuk pengalaman tanpa jeda.
+            </p>
+          </div>
+
+          <div className="feature-card">
+            <div className="icon-wrapper green">💬</div>
+            <h3>Live Chat</h3>
+            <p>
+              Ngobrol bareng teman sambil dengerin lagu favorit. Diskusi,
+              request lagu, atau sekadar vibing bersama.
+            </p>
+          </div>
+
+          <div className="feature-card">
+            <div className="icon-wrapper purple">🎤</div>
+            <h3>Mode Karaoke</h3>
+            <p>
+              Nyanyikan lagu favorit bersama teman-temanmu dengan lirik yang
+              tampil di layar secara sinkron.
+            </p>
+          </div>
+
+          <div className="feature-card">
+            <div className="icon-wrapper pink">🏆</div>
+            <h3>Tebak Lagu</h3>
+            <p>
+              Mainkan minigame tebak lagu bareng teman! Dengarkan potongan lagu
+              dan tebak judulnya secepat mungkin.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== HOW IT WORKS ===== */}
+      <section className="how-section" id="how-it-works">
+        <p className="section-label">Cara Kerja</p>
+        <h2 className="section-title">Mulai dalam 3 langkah mudah</h2>
+
+        <div className="steps-container">
+          <div className="step-item">
+            <div className="step-number">1</div>
+            <div className="step-content">
+              <h4>Masuk & Buat Room</h4>
+              <p>
+                Login dengan akun Google kamu, lalu klik &ldquo;Buat Room
+                Baru&rdquo;. Kamu akan mendapatkan kode unik 6 digit untuk
+                dibagikan ke teman-temanmu.
+              </p>
+            </div>
+          </div>
+
+          <div className="step-item">
+            <div className="step-number">2</div>
+            <div className="step-content">
+              <h4>Undang Teman & Pilih Lagu</h4>
+              <p>
+                Bagikan kode room ke teman. Cari lagu dari YouTube atau paste
+                link playlist Spotify, dan susun antrean lagu bersama.
+              </p>
+            </div>
+          </div>
+
+          <div className="step-item">
+            <div className="step-number">3</div>
+            <div className="step-content">
+              <h4>Nikmati Bersama!</h4>
+              <p>
+                Tekan play — semua orang di room akan mendengar lagu yang sama
+                secara sinkron. Chat, karaoke, atau mainkan tebak lagu!
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== CTA SECTION ===== */}
+      <section className="cta-section">
+        <div className="cta-box">
+          <h2>Siap untuk party musik virtual? 🎉</h2>
+          <p>
+            Bergabunglah dengan ribuan pengguna yang sudah menikmati pengalaman
+            mendengarkan musik bersama. Gratis, tanpa batas.
           </p>
+          <Link href="/login" className="btn-primary">
+            🎶 Mulai Sekarang — Gratis!
+          </Link>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      {/* ===== FOOTER ===== */}
+      <footer className="landing-footer">
+        <span>© 2026 Debar — Denger Bareng. All rights reserved.</span>
+        <div className="footer-links">
+          <a href="#">Tentang</a>
+          <a href="#">Privasi</a>
+          <a href="#">Kontak</a>
         </div>
-      </main>
+      </footer>
     </div>
   );
 }
