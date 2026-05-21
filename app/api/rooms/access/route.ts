@@ -4,7 +4,7 @@ import { auth } from '@/lib/auth'
 
 export async function POST(req: Request) {
     const session = await auth()
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const { roomId, password } = await req.json()
     if (!roomId) return NextResponse.json({ error: 'roomId diperlukan' }, { status: 400 })
