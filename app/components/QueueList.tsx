@@ -23,6 +23,7 @@ export default function QueueList({ roomId, isHost }: { roomId: string; isHost: 
                 .then(data => {
                     if (Array.isArray(data)) {
                         const tracks = data.map(t => ({
+                            id: t.id,
                             ytVideoId: t.youtube_video_id,
                             title: t.title,
                             artist: t.artist,
@@ -106,6 +107,34 @@ export default function QueueList({ roomId, isHost }: { roomId: string; isHost: 
         })
     }
 
+    async function handleDelete(index: number) {
+        if (!isHost) return
+        const track = queue[index]
+        if (!track || !track.id) return
+
+        // Update state lokal instan
+        const newQueue = [...queue]
+        newQueue.splice(index, 1)
+        setQueue(newQueue)
+
+        // Panggil API delete
+        await fetch('/api/rooms/delete-track', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ roomId, trackId: track.id }),
+        })
+
+        // Broadcast queue updated
+        const ch = supabase.channel(`queue-notify:${roomId}`)
+        ch.subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+                ch.send({ type: 'broadcast', event: 'queue_updated', payload: {} })
+                setTimeout(() => supabase.removeChannel(ch), 1000)
+            }
+        })
+    }
+
+
     return (
         <div className="queue">
             <h3 className="queue-title">
@@ -129,15 +158,27 @@ export default function QueueList({ roomId, isHost }: { roomId: string; isHost: 
                             <div className="queue-item-artist">{item.artist}</div>
                         </div>
                         {isHost && (
-                            <button
-                                className="queue-play-btn"
-                                onClick={(e) => { e.stopPropagation(); handlePlayNow(i) }}
-                                title="Putar sekarang"
-                            >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M8 5v14l11-7z" />
-                                </svg>
-                            </button>
+                            <>
+                                <button
+                                    className="queue-play-btn"
+                                    onClick={(e) => { e.stopPropagation(); handlePlayNow(i) }}
+                                    title="Putar sekarang"
+                                >
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M8 5v14l11-7z" />
+                                    </svg>
+                                </button>
+                                <button
+                                    className="queue-delete-btn"
+                                    onClick={(e) => { e.stopPropagation(); handleDelete(i) }}
+                                    title="Hapus dari antrean"
+                                >
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                    </svg>
+                                </button>
+                            </>
                         )}
                     </li>
                 ))}
@@ -261,6 +302,27 @@ export default function QueueList({ roomId, isHost }: { roomId: string; isHost: 
                 .queue-play-btn:hover {
                     transform: scale(1.2);
                     color: #7BA2D1;
+                }
+                .queue-delete-btn {
+                    width: 24px;
+                    height: 24px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    background: none;
+                    border: none;
+                    color: #888;
+                    cursor: pointer;
+                    opacity: 0;
+                    transition: opacity 0.15s, color 0.15s;
+                    padding: 0;
+                    margin-left: auto;
+                }
+                .queue-delete-btn:hover {
+                    color: #ef4444;
+                }
+                .queue-item-clickable:hover .queue-delete-btn {
+                    opacity: 1;
                 }
                 .queue-empty {
                     display: flex;

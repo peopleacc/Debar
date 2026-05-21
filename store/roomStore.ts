@@ -5,6 +5,7 @@ type Track = {
     title: string
     artist: string
     coverUrl: string
+    id?: string
 }
 
 type RoomStore = {
