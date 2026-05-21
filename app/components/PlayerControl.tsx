@@ -8,13 +8,13 @@ type Props = {
 }
 
 export default function PlayerControls({ roomId, userId }: Props) {
-    const { currentTrack, queue, isPlaying, setIsPlaying, setCurrentTrack, setQueue } = useRoomStore()
+    const { currentTrack, queue, isPlaying, setIsPlaying, setCurrentTrack, setQueue, currentTimestamp } = useRoomStore()
 
     async function broadcastUpdate(track: typeof currentTrack, playing: boolean) {
         await fetch('/api/rooms/update', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ roomId, track, isPlaying: playing, currentTimestamp: 0 }),
+            body: JSON.stringify({ roomId, track, isPlaying: playing, currentTimestamp }),
         })
     }
 

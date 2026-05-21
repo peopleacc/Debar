@@ -53,6 +53,12 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
     useEffect(() => {
         if (!playerRef.current) return
         if (isPlaying) {
+            if (!isHost) {
+                const ts = playerRef.current.getCurrentTime()
+                if (Math.abs(ts - currentTimestamp) > 2) {
+                    playerRef.current.seekTo(currentTimestamp, true)
+                }
+            }
             playerRef.current.playVideo()
         } else {
             playerRef.current.pauseVideo()
