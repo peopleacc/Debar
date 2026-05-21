@@ -25,7 +25,7 @@ export default async function RoomPage({ params }: { params: Promise<{ roomId: s
             roomId={roomId}
             roomCode={room.room_code}
             roomName={room.room_name || ''}
-            userId={session.user.id}
+            userId={session.user.id || ''}
             userName={session.user.name ?? ''}
             isHost={isHost}
         />

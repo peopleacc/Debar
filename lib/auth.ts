@@ -57,7 +57,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                     .single()
     
                 if (data) {
-                    session.user.isPremium = data.is_premium
+                    (session.user as any).isPremium = data.is_premium
                 }
             }
             return session
