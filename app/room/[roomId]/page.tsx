@@ -7,7 +7,7 @@ export default async function RoomPage({ params }: { params: Promise<{ roomId: s
     const { roomId } = await params
     
     const session = await auth()
-    if (!session) redirect('/login')
+    if (!session || !session.user) redirect('/login')
 
     // Cek apakah user ini adalah Host
     const { data: room } = await supabaseAdmin
