@@ -24,6 +24,11 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
     const { setCurrentTrack, setIsPlaying, setCurrentTimestamp } = useRoomStore()
     const [showMembers, setShowMembers] = useState(false)
     const [members, setMembers] = useState<{ id: string; name: string; image: string }[]>([])
+    const [coHostIds, setCoHostIds] = useState<string[]>([])
+    const [promotingId, setPromotingId] = useState<string | null>(null)
+
+    const isCoHost = coHostIds.includes(userId)
+    const canManageMusic = isHost || isCoHost
 
     useEffect(() => {
         // Ambil data awal dari database saat pertama kali load (menggunakan Client/RLS)
@@ -40,6 +45,7 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                         ts += 2 // kompensasi latency 2 detik
                     }
                     setCurrentTimestamp(ts)
+                    setCoHostIds(data.co_host_ids || [])
                     if (data.now_playing_yt_id) {
                         setCurrentTrack({
                             ytVideoId: data.now_playing_yt_id,
@@ -52,7 +58,7 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
             })
 
 
-        // Subscribe Realtime ke perubahan tabel rooms (Now Playing state)
+        // Subscribe Realtime ke perubahan tabel rooms (Now Playing state + co_host_ids)
         const channel = supabase
             .channel(`room:${roomId}`)
             .on('postgres_changes', {
@@ -68,6 +74,8 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                     ts += 2 // kompensasi latency 2 detik
                 }
                 setCurrentTimestamp(ts)
+                // Update co_host_ids secara realtime
+                setCoHostIds(data.co_host_ids || [])
                 if (data.now_playing_yt_id) {
                     setCurrentTrack({
                         ytVideoId: data.now_playing_yt_id,
@@ -132,6 +140,25 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
         // Biarkan link <a> melanjutkan navigasi bawaannya
     }
 
+    // Angkat atau turunkan Co-Host
+    async function handleCoHostAction(targetUserId: string, action: 'promote' | 'demote') {
+        setPromotingId(targetUserId)
+        try {
+            await fetch('/api/rooms/cohost', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ roomId, targetUserId, action }),
+            })
+        } catch (err) {
+            console.error('Gagal mengubah peran Co-Host:', err)
+        } finally {
+            setPromotingId(null)
+        }
+    }
+
+    // Tentukan label role untuk badge
+    const roleBadge = isHost ? '👑 Host' : isCoHost ? '⭐ Co-Host' : '🎧 Listener'
+
     return (
         <div className="room-page">
             {/* Hidden Audio Engine */}
@@ -151,7 +178,7 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                     </div>
                 </div>
                 <div className="room-topbar-right">
-                    <span className="room-role-badge">{isHost ? '👑 Host' : '🎧 Listener'}</span>
+                    <span className={`room-role-badge ${isHost ? 'host' : isCoHost ? 'cohost' : ''}`}>{roleBadge}</span>
                 </div>
             </header>
 
@@ -160,7 +187,7 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
 
                 {/* LEFT COLUMN — Search & Spotify */}
                 <aside className="room-col-left">
-                    {isHost && (
+                    {canManageMusic && (
                         <>
                             <div className="room-panel">
                                 <h3 className="room-panel-title">
@@ -180,7 +207,7 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                         </>
                     )}
 
-                    {!isHost && (
+                    {!canManageMusic && (
                         <div className="room-panel room-panel-grow">
                             <div className="room-listener-msg">
                                 <span className="room-listener-icon">🎧</span>
@@ -223,12 +250,31 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                             {members.length === 0 ? (
                                 <p className="room-members-empty">Tidak ada anggota online</p>
                             ) : (
-                                members.map((m) => (
-                                    <div key={m.id} className="room-member-item">
-                                        <div className="room-member-dot" />
-                                        <span>{m.name}</span>
-                                    </div>
-                                ))
+                                members.map((m) => {
+                                    const memberIsCoHost = coHostIds.includes(m.id)
+                                    const memberIsHost = m.id === userId && isHost
+                                    return (
+                                        <div key={m.id} className="room-member-item">
+                                            <div className="room-member-dot" />
+                                            <span className="room-member-name">
+                                                {m.name}
+                                                {memberIsHost && <span className="room-member-role-tag host-tag">👑</span>}
+                                                {memberIsCoHost && !memberIsHost && <span className="room-member-role-tag cohost-tag">⭐</span>}
+                                            </span>
+                                            {/* Tombol Co-Host hanya muncul untuk Host, dan bukan untuk dirinya sendiri */}
+                                            {isHost && m.id !== userId && (
+                                                <button
+                                                    className={`room-cohost-btn ${memberIsCoHost ? 'demote' : 'promote'}`}
+                                                    onClick={() => handleCoHostAction(m.id, memberIsCoHost ? 'demote' : 'promote')}
+                                                    disabled={promotingId === m.id}
+                                                    title={memberIsCoHost ? 'Turunkan dari Co-Host' : 'Jadikan Co-Host'}
+                                                >
+                                                    {promotingId === m.id ? '...' : memberIsCoHost ? '✕' : '⭐'}
+                                                </button>
+                                            )}
+                                        </div>
+                                    )
+                                })
                             )}
                         </div>
                     )}
@@ -241,3 +287,4 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
         </div>
     )
 }
+

@@ -139,6 +139,67 @@
     color: #7DA8D4;
 }
 
+.room-role-badge.host {
+    background: rgba(255, 193, 7, 0.08);
+    border-color: rgba(255, 193, 7, 0.2);
+    color: #FFC107;
+}
+
+.room-role-badge.cohost {
+    background: rgba(167, 105, 247, 0.1);
+    border-color: rgba(167, 105, 247, 0.2);
+    color: #C084FC;
+}
+
+/* Co-Host member list styles */
+.room-member-name {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.room-member-role-tag {
+    font-size: 12px;
+}
+
+.room-cohost-btn {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+
+.room-cohost-btn.promote {
+    background: rgba(167, 105, 247, 0.1);
+    border-color: rgba(167, 105, 247, 0.2);
+    color: #C084FC;
+}
+
+.room-cohost-btn.promote:hover {
+    background: rgba(167, 105, 247, 0.2);
+}
+
+.room-cohost-btn.demote {
+    background: rgba(255, 80, 80, 0.08);
+    border-color: rgba(255, 80, 80, 0.15);
+    color: #f87171;
+}
+
+.room-cohost-btn.demote:hover {
+    background: rgba(255, 80, 80, 0.15);
+}
+
+.room-cohost-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+
 /* ===== Main 3-Column Layout ===== */
 .room-main {
     flex: 1;
