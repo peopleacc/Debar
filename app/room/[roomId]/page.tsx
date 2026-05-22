@@ -9,12 +9,22 @@ export default async function RoomPage({ params }: { params: Promise<{ roomId: s
     const session = await auth()
     if (!session || !session.user) redirect('/login')
 
-    // Cek apakah user ini adalah Host
-    const { data: room } = await supabaseAdmin
-        .from('rooms')
-        .select('host_id, room_code, room_name')
-        .eq('id', roomId)
-        .single()
+    // Retry loop untuk menghindari race condition saat room baru saja dibuat
+    let room = null
+    for (let attempt = 0; attempt < 5; attempt++) {
+        const { data } = await supabaseAdmin
+            .from('rooms')
+            .select('host_id, room_code, room_name')
+            .eq('id', roomId)
+            .single()
+
+        if (data) {
+            room = data
+            break
+        }
+        // Tunggu sebentar sebelum retry
+        await new Promise(res => setTimeout(res, 300))
+    }
 
     if (!room) redirect('/protected')
 
