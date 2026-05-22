@@ -5,7 +5,7 @@ import RoomClient from './RoomClient'
 
 export default async function RoomPage({ params }: { params: Promise<{ roomId: string }> }) {
     const { roomId } = await params
-    
+
     const session = await auth()
     if (!session || !session.user) redirect('/login')
 
