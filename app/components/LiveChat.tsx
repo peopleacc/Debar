@@ -74,12 +74,25 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
         if (!input.trim() || sending) return
         setSending(true)
 
-        await supabase.from('room_chats').insert({
-            room_id: roomId,
-            user_id: userId,
-            user_name: userName,
-            message: input.trim(),
-        })
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    roomId,
+                    userId,
+                    userName,
+                    message: input.trim(),
+                }),
+            })
+
+            if (!res.ok) {
+                const text = await res.text()
+                console.error('Gagal kirim chat, status:', res.status, 'response:', text)
+            }
+        } catch (err) {
+            console.error('Gagal kirim chat (network):', err)
+        }
 
         setInput('')
         setSending(false)
@@ -120,25 +133,31 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
                 <div ref={messagesEndRef} />
             </div>
 
-            <div className="live-chat-input-wrap">
-                <input
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                    placeholder="Ketik pesan..."
-                    className="live-chat-input"
-                    maxLength={500}
-                />
-                <button
-                    onClick={handleSend}
-                    disabled={sending || !input.trim()}
-                    className="live-chat-send"
-                >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
-                    </svg>
-                </button>
-            </div>
+            {userId.startsWith('guest_') ? (
+                <div className="live-chat-guest-warning">
+                    ⚠️ Tamu tidak dapat mengirim pesan. Silakan login untuk ikut mengobrol.
+                </div>
+            ) : (
+                <div className="live-chat-input-wrap">
+                    <input
+                        value={input}
+                        onChange={(e) => setInput(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                        placeholder="Ketik pesan..."
+                        className="live-chat-input"
+                        maxLength={500}
+                    />
+                    <button
+                        onClick={handleSend}
+                        disabled={sending || !input.trim()}
+                        className="live-chat-send"
+                    >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
+                        </svg>
+                    </button>
+                </div>
+            )}
 
             <style jsx>{`
                 .live-chat {
@@ -270,6 +289,17 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
                 .live-chat-send:disabled {
                     opacity: 0.3;
                     cursor: not-allowed;
+                }
+                .live-chat-guest-warning {
+                    background: rgba(255, 193, 7, 0.08);
+                    border: 1px solid rgba(255, 193, 7, 0.2);
+                    color: #FFC107;
+                    padding: 12px;
+                    border-radius: 10px;
+                    font-size: 13px;
+                    text-align: center;
+                    line-height: 1.5;
+                    flex-shrink: 0;
                 }
             `}</style>
         </div>

@@ -134,7 +134,6 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
 
     return (
         <YouTube
-            key={currentTrack.ytVideoId}
             videoId={currentTrack.ytVideoId}
             opts={{
                 width: '0',

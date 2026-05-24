@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useRoomStore } from '@/store/roomStore'
 import SearchBar from '@/app/components/SearchBar'
@@ -35,7 +35,7 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
         supabase.from('rooms').select('*').eq('id', roomId).single()
             .then(({ data, error }) => {
                 if (error) {
-                    console.error('Gagal ambil data room (Cek izin RLS di Supabase!):', error)
+                    console.error('Gagal ambil data room (Cek izin RLS di Supabase!):', JSON.stringify(error))
                     return
                 }
                 if (data) {
@@ -92,12 +92,16 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
         presenceChannel
             .on('presence', { event: 'sync' }, () => {
                 const state = presenceChannel.presenceState()
-                const onlineMembers = Object.values(state).flat().map((p: any) => ({
+                const rawMembers = Object.values(state).flat().map((p: any) => ({
                     id: p.userId,
                     name: p.userName,
                     image: p.userImage || '',
                 }))
-                setMembers(onlineMembers)
+                
+                // Hapus duplikat (jika 1 user buka 2 tab, dia akan terhitung 2x di presence)
+                const uniqueMembers = Array.from(new Map(rawMembers.map(m => [m.id, m])).values())
+                
+                setMembers(uniqueMembers)
             })
             .subscribe(async (status) => {
                 if (status === 'SUBSCRIBED') {
@@ -116,27 +120,42 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
         }
     }, [roomId, isHost, userId, userName])
 
-    // Mekanisme otomatis hapus room jika kosong
-    const membersCountRef = useRef(members.length)
+    // Heartbeat — kirim ping setiap 10 detik agar backend tahu user masih aktif
     useEffect(() => {
-        membersCountRef.current = members.length
-    }, [members.length])
+        const sendHeartbeat = () => {
+            fetch('/api/rooms/heartbeat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ roomId, userId }),
+            }).catch(() => {}) // silent fail
+        }
+        sendHeartbeat() // kirim pertama kali langsung saat masuk room
+        const interval = setInterval(sendHeartbeat, 10_000) // setiap 10 detik
+        return () => clearInterval(interval)
+    }, [roomId, userId])
 
+    // Saat user close tab / navigasi pergi → kirim leave ke backend
     useEffect(() => {
         const handleUnload = () => {
-            // Jika kita adalah orang terakhir di room ini
-            if (membersCountRef.current <= 1) {
-                navigator.sendBeacon(`/api/rooms/delete?roomId=${roomId}`)
-            }
+            navigator.sendBeacon(
+                '/api/rooms/leave',
+                JSON.stringify({ roomId, userId })
+            )
         }
         window.addEventListener('beforeunload', handleUnload)
-        return () => window.removeEventListener('beforeunload', handleUnload)
-    }, [roomId])
-
-    const handleLeaveRoom = (e: React.MouseEvent) => {
-        if (members.length <= 1) {
-            navigator.sendBeacon(`/api/rooms/delete?roomId=${roomId}`)
+        window.addEventListener('pagehide', handleUnload)
+        return () => {
+            window.removeEventListener('beforeunload', handleUnload)
+            window.removeEventListener('pagehide', handleUnload)
         }
+    }, [roomId, userId])
+
+    const handleLeaveRoom = () => {
+        // Kirim leave request saat klik tombol keluar
+        navigator.sendBeacon(
+            '/api/rooms/leave',
+            JSON.stringify({ roomId, userId })
+        )
         // Biarkan link <a> melanjutkan navigasi bawaannya
     }
 
