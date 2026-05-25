@@ -364,6 +364,9 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
             {/* Hidden Audio Engine (hanya aktif setelah user klik 'Mulai Mendengarkan') */}
             <HiddenPlayer isHost={isHost} roomId={roomId} />
 
+            {/* Silent Audio: Menjaga tab tetap aktif di background (User Gesture sudah diberikan lewat modal) */}
+            <audio src="/silence.mp3" loop autoPlay playsInline style={{ display: 'none' }} />
+
             {/* ===== TOP BAR ===== */}
             <header className="room-topbar">
                 <div className="room-topbar-left">
