@@ -213,8 +213,22 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
             }}
             onStateChange={async (e) => {
                 // 0 = ENDED
-                if (e.data === 0 && isHost) {
-                    await handleEnded()
+                if (e.data === 0) {
+                    if (isHost) {
+                        await handleEnded()
+                    } else {
+                        // Trik Jenius: Listener/Co-Host mengeksekusi ganti lagu SECARA LOKAL
+                        // supaya browser HP mengira ini adalah "Satu Sesi Playlist" dan mengizinkan 
+                        // background autoplay!
+                        if (queue.length > 0) {
+                            const next = queue[0]
+                            const remaining = queue.slice(1)
+                            setCurrentTrack(next)
+                            setQueue(remaining)
+                        } else {
+                            setIsPlaying(false)
+                        }
+                    }
                 }
                 
                 // Jika video baru dimuat (-1 UNSTARTED, 5 CUED) dan status kita isPlaying, paksa play
