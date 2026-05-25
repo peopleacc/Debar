@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, ChangeEvent } from 'react'
 import { useRoomStore } from '@/store/roomStore'
 import { supabase } from '@/lib/supabase'
 
@@ -85,7 +85,7 @@ export default function PlayerControls({ roomId, userId }: Props) {
         setSeekValue(currentTimestamp)
     }
 
-    function handleSeekChange(e: React.ChangeEvent<HTMLInputElement>) {
+    function handleSeekChange(e: ChangeEvent<HTMLInputElement>) {
         setSeekValue(Number(e.target.value))
     }
 
