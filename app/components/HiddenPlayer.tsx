@@ -12,9 +12,28 @@ type Props = {
 
 export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
     const playerRef = useRef<YouTubePlayer | null>(null)
-    const { currentTrack, isPlaying, currentTimestamp, queue, setQueue, setCurrentTrack, setIsPlaying, isLocalMuted, seekRequest, clearSeekRequest, setDuration, setCurrentTimestamp } = useRoomStore()
-    // Ref to track the last video ID to detect track changes
-    const lastVideoIdRef = useRef<string | null>(null)
+    const {
+        currentTrack, isPlaying, currentTimestamp, queue,
+        setQueue, setCurrentTrack, setIsPlaying,
+        isLocalMuted, seekRequest, clearSeekRequest,
+        setDuration, setCurrentTimestamp
+    } = useRoomStore()
+
+    // =============================================
+    // KUNCI UTAMA: Simpan semua state ke dalam Ref
+    // supaya event handler YouTube SELALU membaca
+    // nilai TERBARU tanpa masalah stale closure.
+    // =============================================
+    const queueRef = useRef(queue)
+    const currentTrackRef = useRef(currentTrack)
+    const isPlayingRef = useRef(isPlaying)
+    const isHostRef = useRef(isHost)
+    const isEndingRef = useRef(false)
+
+    useEffect(() => { queueRef.current = queue }, [queue])
+    useEffect(() => { currentTrackRef.current = currentTrack }, [currentTrack])
+    useEffect(() => { isPlayingRef.current = isPlaying }, [isPlaying])
+    useEffect(() => { isHostRef.current = isHost }, [isHost])
 
     // Handle local mute
     useEffect(() => {
@@ -57,15 +76,13 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
             try {
                 const ts = playerRef.current.getCurrentTime()
                 if (ts === undefined || isNaN(ts)) return
-
-                // Simpan timestamp ke DB agar listener bisa sync (sertakan videoId untuk mencegah race condition)
                 await fetch('/api/rooms/update-timestamp', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        roomId, 
+                    body: JSON.stringify({
+                        roomId,
                         currentTimestamp: Math.floor(ts),
-                        videoId: currentTrack?.ytVideoId 
+                        videoId: currentTrackRef.current?.ytVideoId
                     }),
                 })
             } catch (err) {
@@ -83,9 +100,7 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
             if (Math.abs(ts - currentTimestamp) > 3) {
                 playerRef.current?.seekTo(currentTimestamp, true)
             }
-        } catch (err) {
-            // Abaikan error jika player belum sepenuhnya siap
-        }
+        } catch {}
     }, [currentTimestamp, isHost])
 
     // Play/pause saat isPlaying berubah atau saat track berganti
@@ -99,13 +114,11 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
                         playerRef.current.seekTo(currentTimestamp, true)
                     }
                 }
-                // Explicitly force play when track changes or isPlaying becomes true
                 playerRef.current.playVideo()
             } else {
                 playerRef.current.pauseVideo()
             }
         } catch (err) {
-            // Abaikan error jika player sedang loading track baru
             console.warn('YouTube player not ready:', err)
         }
     }, [isPlaying, currentTrack?.ytVideoId, currentTimestamp, isHost])
@@ -116,18 +129,13 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
         ch.subscribe((status) => {
             if (status === 'SUBSCRIBED') {
                 ch.send({ type: 'broadcast', event: 'queue_updated', payload: {} })
-                // Cleanup after sending
                 setTimeout(() => supabase.removeChannel(ch), 1000)
             }
         })
     }, [roomId])
 
-    // Guard untuk mencegah handleEnded dipanggil berkali-kali
-    const isEndingRef = useRef(false)
-
-    // Auto-play next song when current ends (Host only)
+    // Auto-play next song — menggunakan Ref agar selalu baca nilai queue terbaru
     const handleEnded = useCallback(async () => {
-        // Cegah double-fire
         if (isEndingRef.current) return
         isEndingRef.current = true
 
@@ -137,8 +145,11 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
                 return
             }
 
-            if (queue.length === 0) {
-                // Tidak ada lagu lagi, set not playing
+            // Baca dari REF supaya selalu dapat nilai queue yang FRESH
+            const currentQueue = queueRef.current
+            const currentTrackNow = currentTrackRef.current
+
+            if (currentQueue.length === 0) {
                 setIsPlaying(false)
                 await fetch('/api/rooms/update', {
                     method: 'POST',
@@ -148,16 +159,16 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
                 return
             }
 
-            const next = queue[0]
-            const remaining = queue.slice(1)
+            const next = currentQueue[0]
+            const remaining = currentQueue.slice(1)
 
-            // Mark lagu sekarang sebagai FINISHED di DB (ignore error jika sudah di-update)
-            if (currentTrack) {
+            // Mark lagu sekarang sebagai FINISHED
+            if (currentTrackNow) {
                 await supabase
                     .from('room_queue')
                     .update({ status: 'FINISHED' })
                     .eq('room_id', roomId)
-                    .eq('youtube_video_id', currentTrack.ytVideoId)
+                    .eq('youtube_video_id', currentTrackNow.ytVideoId)
                     .eq('status', 'PLAYING')
             }
 
@@ -172,20 +183,17 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
             setCurrentTrack(next)
             setQueue(remaining)
 
-            // Broadcast perubahan Now Playing ke semua listener
             await fetch('/api/rooms/update', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ roomId, track: next, isPlaying: true, currentTimestamp: 0 }),
             })
 
-            // Broadcast queue updated
             broadcastQueueUpdate()
         } finally {
-            // Reset guard setelah selesai (dengan delay kecil untuk mencegah re-trigger)
             setTimeout(() => { isEndingRef.current = false }, 1000)
         }
-    }, [queue, currentTrack, roomId, onEnded, setCurrentTrack, setQueue, setIsPlaying, broadcastQueueUpdate])
+    }, [roomId, onEnded, setCurrentTrack, setQueue, setIsPlaying, broadcastQueueUpdate])
 
     if (!currentTrack) return null
 
@@ -201,31 +209,29 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
             onReady={(e) => {
                 playerRef.current = e.target
 
-                // Set duration saat video siap
                 const dur = e.target.getDuration()
                 if (dur > 0) setDuration(Math.floor(dur))
 
-                // Listener: seekTo timestamp yang tersimpan di DB saat pertama kali load
-                if (!isHost && currentTimestamp > 0) {
+                if (!isHostRef.current && currentTimestamp > 0) {
                     e.target.seekTo(currentTimestamp, true)
                 }
 
-                if (isPlaying) {
+                if (isPlayingRef.current) {
                     e.target.playVideo()
                 }
             }}
             onStateChange={async (e) => {
-                // 0 = ENDED
+                // Gunakan REF untuk membaca nilai terbaru (anti stale closure)
                 if (e.data === 0) {
-                    if (isHost) {
+                    if (isHostRef.current) {
                         await handleEnded()
                     } else {
-                        // Trik Jenius: Listener/Co-Host mengeksekusi ganti lagu SECARA LOKAL
-                        // supaya browser HP mengira ini adalah "Satu Sesi Playlist" dan mengizinkan 
-                        // background autoplay!
-                        if (queue.length > 0) {
-                            const next = queue[0]
-                            const remaining = queue.slice(1)
+                        // Listener/Co-Host: ganti lagu lokal saat ENDED
+                        // agar browser HP tidak memblokir autoplay di background
+                        const currentQueue = queueRef.current
+                        if (currentQueue.length > 0) {
+                            const next = currentQueue[0]
+                            const remaining = currentQueue.slice(1)
                             setCurrentTrack(next)
                             setQueue(remaining)
                         } else {
@@ -233,13 +239,13 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
                         }
                     }
                 }
-                
-                // Jika video baru dimuat (-1 UNSTARTED, 5 CUED) dan status kita isPlaying, paksa play
-                if ((e.data === -1 || e.data === 5) && isPlaying) {
+
+                // Jika video baru dimuat dan status isPlaying, paksa play
+                if ((e.data === -1 || e.data === 5) && isPlayingRef.current) {
                     e.target.playVideo()
                 }
             }}
         />
         </div>
     )
-}
+}
