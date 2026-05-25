@@ -180,6 +180,13 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
                 .eq('youtube_video_id', next.ytVideoId)
                 .eq('status', 'PENDING')
 
+            // TRIK SUPER: Panggil loadVideoById secara SINKRON langsung di dalam event ENDED
+            // Jangan menunggu React state (setCurrentTrack) karena itu asynchronous dan akan
+            // menghilangkan hak istimewa (privilege) Autoplay dari browser!
+            if (playerRef.current) {
+                playerRef.current.loadVideoById(next.ytVideoId)
+            }
+
             setCurrentTrack(next)
             setQueue(remaining)
 
