@@ -190,12 +190,13 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
     if (!currentTrack) return null
 
     return (
+        <div style={{ position: 'fixed', bottom: 0, right: 0, width: '1px', height: '1px', overflow: 'hidden', opacity: 0, pointerEvents: 'none' }}>
         <YouTube
             videoId={currentTrack.ytVideoId}
             opts={{
-                width: '0',
-                height: '0',
-                playerVars: { autoplay: 1, controls: 0 },
+                width: '1',
+                height: '1',
+                playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
             }}
             onReady={(e) => {
                 playerRef.current = e.target
@@ -239,5 +240,6 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
                 }
             }}
         />
+        </div>
     )
 }
