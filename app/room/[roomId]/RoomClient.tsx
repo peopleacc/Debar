@@ -134,6 +134,37 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
         return () => clearInterval(interval)
     }, [roomId, userId])
 
+    // Silent Audio Loop (Bypass Background Throttling)
+    useEffect(() => {
+        // Trik memainkan audio kosong 1 detik secara berulang 
+        // agar browser menganggap tab ini sedang memutar media,
+        // sehingga tidak ditidurkan (throttle) saat pindah tab.
+        const silentAudioWav = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA"
+        const audio = new Audio(silentAudioWav)
+        audio.loop = true
+        audio.volume = 0.01 
+        
+        const playSilentAudio = () => {
+            audio.play().catch(() => {})
+            // Lepas event listener setelah berhasil jalan
+            window.removeEventListener('click', playSilentAudio)
+            window.removeEventListener('touchstart', playSilentAudio)
+        }
+
+        window.addEventListener('click', playSilentAudio)
+        window.addEventListener('touchstart', playSilentAudio)
+
+        // Coba langsung play (siapa tahu browser sudah mengizinkan autoplay)
+        audio.play().catch(() => {})
+
+        return () => {
+            audio.pause()
+            audio.src = ""
+            window.removeEventListener('click', playSilentAudio)
+            window.removeEventListener('touchstart', playSilentAudio)
+        }
+    }, [])
+
     // Saat user close tab / navigasi pergi → kirim leave ke backend
     useEffect(() => {
         const handleUnload = () => {
@@ -329,7 +360,7 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                         </div>
                     )}
 
-                    <div className="room-panel room-panel-grow room-chat-panel">
+                    <div className="room-panel room-chat-panel" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', padding: '16px' }}>
                         <LiveChat roomId={roomId} userId={userId} userName={userName} />
                     </div>
                 </aside>

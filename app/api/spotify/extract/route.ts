@@ -27,14 +27,14 @@ export async function POST(req: Request) {
                     youtube_video_id: video?.id ?? null,
                     title: track.name,
                     artist: track.artists?.[0]?.name ?? '',
-                    cover_url: track.album?.images?.[0]?.url ?? '',
+                    cover_url: '/logo-spotify.jpg',
                 }
             } catch (err) {
                 return {
                     youtube_video_id: null,
                     title: track.name,
                     artist: track.artists?.[0]?.name ?? '',
-                    cover_url: track.album?.images?.[0]?.url ?? '',
+                    cover_url: '/logo-spotify.jpg',
                 }
             }
         })
