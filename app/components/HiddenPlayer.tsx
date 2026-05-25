@@ -56,11 +56,15 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
             if (!playerRef.current) return
             try {
                 const ts = playerRef.current.getCurrentTime()
-                // Simpan timestamp ke DB agar listener bisa sync
+                // Simpan timestamp ke DB agar listener bisa sync (sertakan videoId untuk mencegah race condition)
                 await fetch('/api/rooms/update-timestamp', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ roomId, currentTimestamp: Math.floor(ts) }),
+                    body: JSON.stringify({ 
+                        roomId, 
+                        currentTimestamp: Math.floor(ts),
+                        videoId: currentTrack?.ytVideoId 
+                    }),
                 })
             } catch (err) {
                 console.error('Gagal update timestamp:', err)
@@ -85,17 +89,22 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
     // Play/pause saat isPlaying berubah atau saat track berganti
     useEffect(() => {
         if (!playerRef.current) return
-        if (isPlaying) {
-            if (!isHost) {
-                const ts = playerRef.current.getCurrentTime()
-                if (Math.abs(ts - currentTimestamp) > 2) {
-                    playerRef.current.seekTo(currentTimestamp, true)
+        try {
+            if (isPlaying) {
+                if (!isHost) {
+                    const ts = playerRef.current.getCurrentTime()
+                    if (Math.abs(ts - currentTimestamp) > 2) {
+                        playerRef.current.seekTo(currentTimestamp, true)
+                    }
                 }
+                // Explicitly force play when track changes or isPlaying becomes true
+                playerRef.current.playVideo()
+            } else {
+                playerRef.current.pauseVideo()
             }
-            // Explicitly force play when track changes or isPlaying becomes true
-            playerRef.current.playVideo()
-        } else {
-            playerRef.current.pauseVideo()
+        } catch (err) {
+            // Abaikan error jika player sedang loading track baru
+            console.warn('YouTube player not ready:', err)
         }
     }, [isPlaying, currentTrack?.ytVideoId, currentTimestamp, isHost])
 
