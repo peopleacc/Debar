@@ -198,13 +198,12 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
     if (!currentTrack) return null
 
     return (
-        <div style={{ position: 'fixed', bottom: 0, right: 0, width: '1px', height: '1px', overflow: 'hidden', opacity: 0, pointerEvents: 'none' }}>
         <YouTube
             videoId={currentTrack.ytVideoId}
             opts={{
-                width: '1',
-                height: '1',
-                playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
+                width: '0',
+                height: '0',
+                playerVars: { autoplay: 1, controls: 0 },
             }}
             onReady={(e) => {
                 playerRef.current = e.target
@@ -222,22 +221,9 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
             }}
             onStateChange={async (e) => {
                 // Gunakan REF untuk membaca nilai terbaru (anti stale closure)
-                if (e.data === 0) {
-                    if (isHostRef.current) {
-                        await handleEnded()
-                    } else {
-                        // Listener/Co-Host: ganti lagu lokal saat ENDED
-                        // agar browser HP tidak memblokir autoplay di background
-                        const currentQueue = queueRef.current
-                        if (currentQueue.length > 0) {
-                            const next = currentQueue[0]
-                            const remaining = currentQueue.slice(1)
-                            setCurrentTrack(next)
-                            setQueue(remaining)
-                        } else {
-                            setIsPlaying(false)
-                        }
-                    }
+                // Hanya HOST yang menangani event ENDED (ganti lagu)
+                if (e.data === 0 && isHostRef.current) {
+                    await handleEnded()
                 }
 
                 // Jika video baru dimuat dan status isPlaying, paksa play
@@ -246,6 +232,5 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
                 }
             }}
         />
-        </div>
     )
 }
