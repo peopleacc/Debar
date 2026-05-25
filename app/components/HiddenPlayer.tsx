@@ -111,57 +111,69 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
         })
     }, [roomId])
 
+    // Guard untuk mencegah handleEnded dipanggil berkali-kali
+    const isEndingRef = useRef(false)
+
     // Auto-play next song when current ends (Host only)
     const handleEnded = useCallback(async () => {
-        if (onEnded) {
-            onEnded()
-            return
-        }
+        // Cegah double-fire
+        if (isEndingRef.current) return
+        isEndingRef.current = true
 
-        if (queue.length === 0) {
-            // Tidak ada lagu lagi, set not playing
-            setIsPlaying(false)
+        try {
+            if (onEnded) {
+                onEnded()
+                return
+            }
+
+            if (queue.length === 0) {
+                // Tidak ada lagu lagi, set not playing
+                setIsPlaying(false)
+                await fetch('/api/rooms/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ roomId, track: null, isPlaying: false, currentTimestamp: 0 }),
+                })
+                return
+            }
+
+            const next = queue[0]
+            const remaining = queue.slice(1)
+
+            // Mark lagu sekarang sebagai FINISHED di DB (ignore error jika sudah di-update)
+            if (currentTrack) {
+                await supabase
+                    .from('room_queue')
+                    .update({ status: 'FINISHED' })
+                    .eq('room_id', roomId)
+                    .eq('youtube_video_id', currentTrack.ytVideoId)
+                    .eq('status', 'PLAYING')
+            }
+
+            // Mark lagu berikutnya sebagai PLAYING
+            await supabase
+                .from('room_queue')
+                .update({ status: 'PLAYING' })
+                .eq('room_id', roomId)
+                .eq('youtube_video_id', next.ytVideoId)
+                .eq('status', 'PENDING')
+
+            setCurrentTrack(next)
+            setQueue(remaining)
+
+            // Broadcast perubahan Now Playing ke semua listener
             await fetch('/api/rooms/update', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ roomId, track: null, isPlaying: false, currentTimestamp: 0 }),
+                body: JSON.stringify({ roomId, track: next, isPlaying: true, currentTimestamp: 0 }),
             })
-            return
+
+            // Broadcast queue updated
+            broadcastQueueUpdate()
+        } finally {
+            // Reset guard setelah selesai (dengan delay kecil untuk mencegah re-trigger)
+            setTimeout(() => { isEndingRef.current = false }, 1000)
         }
-
-        const next = queue[0]
-        const remaining = queue.slice(1)
-
-        // Mark lagu sekarang sebagai FINISHED di DB
-        if (currentTrack) {
-            await supabase
-                .from('room_queue')
-                .update({ status: 'FINISHED' })
-                .eq('room_id', roomId)
-                .eq('youtube_video_id', currentTrack.ytVideoId)
-                .eq('status', 'PLAYING')
-        }
-
-        // Mark lagu berikutnya sebagai PLAYING
-        await supabase
-            .from('room_queue')
-            .update({ status: 'PLAYING' })
-            .eq('room_id', roomId)
-            .eq('youtube_video_id', next.ytVideoId)
-            .eq('status', 'PENDING')
-
-        setCurrentTrack(next)
-        setQueue(remaining)
-
-        // Broadcast perubahan Now Playing ke semua listener
-        await fetch('/api/rooms/update', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ roomId, track: next, isPlaying: true, currentTimestamp: 0 }),
-        })
-
-        // Broadcast queue updated
-        broadcastQueueUpdate()
     }, [queue, currentTrack, roomId, onEnded, setCurrentTrack, setQueue, setIsPlaying, broadcastQueueUpdate])
 
     if (!currentTrack) return null
@@ -203,4 +215,4 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
             }}
         />
     )
-}
+}
