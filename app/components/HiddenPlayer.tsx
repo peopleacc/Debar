@@ -12,9 +12,19 @@ type Props = {
 
 export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
     const playerRef = useRef<YouTubePlayer | null>(null)
-    const { currentTrack, isPlaying, currentTimestamp, queue, setQueue, setCurrentTrack, setIsPlaying } = useRoomStore()
+    const { currentTrack, isPlaying, currentTimestamp, queue, setQueue, setCurrentTrack, setIsPlaying, isLocalMuted } = useRoomStore()
     // Ref to track the last video ID to detect track changes
     const lastVideoIdRef = useRef<string | null>(null)
+
+    // Handle local mute
+    useEffect(() => {
+        if (!playerRef.current) return
+        if (isLocalMuted) {
+            playerRef.current.mute()
+        } else {
+            playerRef.current.unMute()
+        }
+    }, [isLocalMuted])
 
     // Host: kirim timestamp ke Supabase tiap 5 detik via API
     useEffect(() => {

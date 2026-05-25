@@ -13,10 +13,12 @@ type RoomStore = {
     queue: Track[]
     isPlaying: boolean
     currentTimestamp: number
+    isLocalMuted: boolean
     setCurrentTrack: (track: Track | null) => void
     setQueue: (queue: Track[]) => void
     setIsPlaying: (val: boolean) => void
     setCurrentTimestamp: (ts: number) => void
+    setIsLocalMuted: (val: boolean) => void
     playNow: (index: number) => void
 }
 
@@ -25,10 +27,12 @@ export const useRoomStore = create<RoomStore>((set, get) => ({
     queue: [],
     isPlaying: false,
     currentTimestamp: 0,
+    isLocalMuted: false,
     setCurrentTrack: (track) => set({ currentTrack: track }),
     setQueue: (queue) => set({ queue }),
     setIsPlaying: (val) => set({ isPlaying: val }),
     setCurrentTimestamp: (ts) => set({ currentTimestamp: ts }),
+    setIsLocalMuted: (val) => set({ isLocalMuted: val }),
     playNow: (index) => {
         const { queue } = get()
         if (index < 0 || index >= queue.length) return
