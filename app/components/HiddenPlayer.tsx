@@ -41,9 +41,9 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
             if (!playerRef.current) return
             try {
                 const ts = playerRef.current.getCurrentTime()
-                setCurrentTimestamp(Math.floor(ts))
+                if (ts !== undefined && !isNaN(ts)) setCurrentTimestamp(Math.floor(ts))
                 const dur = playerRef.current.getDuration()
-                if (dur > 0) setDuration(Math.floor(dur))
+                if (dur > 0 && !isNaN(dur)) setDuration(Math.floor(dur))
             } catch {}
         }, 1000)
         return () => clearInterval(interval)
@@ -56,6 +56,8 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
             if (!playerRef.current) return
             try {
                 const ts = playerRef.current.getCurrentTime()
+                if (ts === undefined || isNaN(ts)) return
+
                 // Simpan timestamp ke DB agar listener bisa sync (sertakan videoId untuk mencegah race condition)
                 await fetch('/api/rooms/update-timestamp', {
                     method: 'POST',

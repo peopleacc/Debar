@@ -9,8 +9,9 @@ type Props = {
 }
 
 function formatTime(seconds: number): string {
+    if (isNaN(seconds) || seconds < 0) return "0:00"
     const m = Math.floor(seconds / 60)
-    const s = seconds % 60
+    const s = Math.floor(seconds % 60)
     return `${m}:${s.toString().padStart(2, '0')}`
 }
 
@@ -112,7 +113,7 @@ export default function PlayerControls({ roomId, userId }: Props) {
                         type="range"
                         min={0}
                         max={duration || 100}
-                        value={displayTime}
+                        value={isNaN(displayTime) ? 0 : displayTime}
                         onMouseDown={handleSeekStart}
                         onTouchStart={handleSeekStart}
                         onChange={handleSeekChange}
