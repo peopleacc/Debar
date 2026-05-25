@@ -214,6 +214,9 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
             {/* Hidden Audio Engine */}
             <HiddenPlayer isHost={isHost} roomId={roomId} />
 
+            {/* Silent Audio Trick (Mencegah browser HP menidurkan tab di background) */}
+            <audio src="/silence.mp3" loop autoPlay playsInline style={{ display: 'none' }} />
+
             {/* ===== TOP BAR ===== */}
             <header className="room-topbar">
                 <div className="room-topbar-left">
