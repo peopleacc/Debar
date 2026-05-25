@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useRoomStore } from '@/store/roomStore'
 import SearchBar from '@/app/components/SearchBar'
@@ -26,6 +26,19 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
     const [members, setMembers] = useState<{ id: string; name: string; image: string }[]>([])
     const [coHostIds, setCoHostIds] = useState<string[]>([])
     const [promotingId, setPromotingId] = useState<string | null>(null)
+    const [audioUnlocked, setAudioUnlocked] = useState(false)
+    const silenceAudioRef = useRef<HTMLAudioElement | null>(null)
+
+    // Fungsi untuk membuka kunci audio lewat klik user (User Gesture)
+    function handleUnlockAudio() {
+        // Mainkan silence.mp3 lewat klik user agar browser memberikan izin autoplay
+        const audio = new Audio('/silence.mp3')
+        audio.loop = true
+        audio.volume = 0.01
+        audio.play().catch(() => {})
+        silenceAudioRef.current = audio
+        setAudioUnlocked(true)
+    }
 
     const isCoHost = coHostIds.includes(userId)
     const canManageMusic = isHost || isCoHost
@@ -209,13 +222,147 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
     // Tentukan label role untuk badge
     const roleBadge = isHost ? '👑 Host' : isCoHost ? '⭐ Co-Host' : '🎧 Listener'
 
+    // Modal: Minta user klik dulu sebelum musik diputar
+    if (!audioUnlocked) {
+        return (
+            <div className="room-page">
+                <div className="audio-unlock-overlay">
+                    <div className="audio-unlock-modal">
+                        <div className="audio-unlock-icon">
+                            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M9 18V5l12-2v13" />
+                                <circle cx="6" cy="18" r="3" />
+                                <circle cx="18" cy="16" r="3" />
+                            </svg>
+                        </div>
+                        <h2 className="audio-unlock-title">Siap Mendengarkan Musik?</h2>
+                        <p className="audio-unlock-desc">
+                            Klik tombol di bawah untuk mengaktifkan pemutaran audio.
+                            Setelah diaktifkan, musik akan terus berjalan meskipun Anda
+                            berpindah tab atau meminimalkan browser.
+                        </p>
+                        <div className="audio-unlock-warning">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            <span>Jangan tutup tab ini agar musik tetap berjalan di background</span>
+                        </div>
+                        <button className="audio-unlock-btn" onClick={handleUnlockAudio}>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                            Mulai Mendengarkan
+                        </button>
+                        <p className="audio-unlock-room-info">🎵 {roomName || `Room ${roomCode}`}</p>
+                    </div>
+                </div>
+
+                <style jsx>{`
+                    .audio-unlock-overlay {
+                        position: fixed;
+                        inset: 0;
+                        background: #000000;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        z-index: 9999;
+                        padding: 24px;
+                    }
+                    .audio-unlock-modal {
+                        text-align: center;
+                        max-width: 420px;
+                        width: 100%;
+                        padding: 48px 32px;
+                        background: rgba(255, 255, 255, 0.03);
+                        border: 1px solid rgba(86, 130, 177, 0.15);
+                        border-radius: 24px;
+                        backdrop-filter: blur(40px);
+                        animation: modalFadeIn 0.5s ease-out;
+                    }
+                    @keyframes modalFadeIn {
+                        from { opacity: 0; transform: translateY(20px) scale(0.95); }
+                        to { opacity: 1; transform: translateY(0) scale(1); }
+                    }
+                    .audio-unlock-icon {
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100px;
+                        height: 100px;
+                        background: linear-gradient(135deg, rgba(86, 130, 177, 0.15), rgba(86, 130, 177, 0.05));
+                        border-radius: 50%;
+                        margin-bottom: 24px;
+                        color: #5682B1;
+                        animation: iconPulse 2s ease-in-out infinite;
+                    }
+                    @keyframes iconPulse {
+                        0%, 100% { box-shadow: 0 0 0 0 rgba(86, 130, 177, 0.2); }
+                        50% { box-shadow: 0 0 0 20px rgba(86, 130, 177, 0); }
+                    }
+                    .audio-unlock-title {
+                        font-size: 22px;
+                        font-weight: 700;
+                        color: #fff;
+                        margin: 0 0 12px;
+                        letter-spacing: -0.3px;
+                    }
+                    .audio-unlock-desc {
+                        font-size: 14px;
+                        color: #888;
+                        line-height: 1.6;
+                        margin: 0 0 20px;
+                    }
+                    .audio-unlock-warning {
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                        padding: 12px 16px;
+                        background: rgba(255, 180, 50, 0.08);
+                        border: 1px solid rgba(255, 180, 50, 0.15);
+                        border-radius: 12px;
+                        margin-bottom: 28px;
+                        color: #e0a030;
+                        font-size: 12px;
+                        text-align: left;
+                        line-height: 1.5;
+                    }
+                    .audio-unlock-warning svg {
+                        flex-shrink: 0;
+                    }
+                    .audio-unlock-btn {
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 10px;
+                        padding: 16px 40px;
+                        background: linear-gradient(135deg, #5682B1, #4A72A0);
+                        border: none;
+                        border-radius: 16px;
+                        color: #fff;
+                        font-size: 16px;
+                        font-weight: 600;
+                        cursor: pointer;
+                        transition: all 0.3s;
+                        box-shadow: 0 8px 32px rgba(86, 130, 177, 0.3);
+                        letter-spacing: 0.3px;
+                    }
+                    .audio-unlock-btn:hover {
+                        transform: translateY(-2px) scale(1.03);
+                        box-shadow: 0 12px 40px rgba(86, 130, 177, 0.45);
+                        background: linear-gradient(135deg, #6892C1, #5682B1);
+                    }
+                    .audio-unlock-btn:active {
+                        transform: translateY(0) scale(0.98);
+                    }
+                    .audio-unlock-room-info {
+                        margin-top: 24px;
+                        font-size: 13px;
+                        color: #555;
+                    }
+                `}</style>
+            </div>
+        )
+    }
+
     return (
         <div className="room-page">
-            {/* Hidden Audio Engine */}
+            {/* Hidden Audio Engine (hanya aktif setelah user klik 'Mulai Mendengarkan') */}
             <HiddenPlayer isHost={isHost} roomId={roomId} />
-
-            {/* Silent Audio Trick (Mencegah browser HP menidurkan tab di background) */}
-            <audio src="/silence.mp3" loop autoPlay playsInline style={{ display: 'none' }} />
 
             {/* ===== TOP BAR ===== */}
             <header className="room-topbar">
