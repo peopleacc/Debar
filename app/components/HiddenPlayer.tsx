@@ -12,7 +12,7 @@ type Props = {
 
 export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
     const playerRef = useRef<YouTubePlayer | null>(null)
-    const { currentTrack, isPlaying, currentTimestamp, queue, setQueue, setCurrentTrack, setIsPlaying, isLocalMuted } = useRoomStore()
+    const { currentTrack, isPlaying, currentTimestamp, queue, setQueue, setCurrentTrack, setIsPlaying, isLocalMuted, seekRequest, clearSeekRequest, setDuration, setCurrentTimestamp } = useRoomStore()
     // Ref to track the last video ID to detect track changes
     const lastVideoIdRef = useRef<string | null>(null)
 
@@ -25,6 +25,29 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
             playerRef.current.unMute()
         }
     }, [isLocalMuted])
+
+    // Handle seek request dari Host (slider)
+    useEffect(() => {
+        if (seekRequest !== null && playerRef.current) {
+            playerRef.current.seekTo(seekRequest, true)
+            clearSeekRequest()
+        }
+    }, [seekRequest, clearSeekRequest])
+
+    // Poll current time setiap 1 detik untuk update progress bar
+    useEffect(() => {
+        if (!isHost) return
+        const interval = setInterval(() => {
+            if (!playerRef.current) return
+            try {
+                const ts = playerRef.current.getCurrentTime()
+                setCurrentTimestamp(Math.floor(ts))
+                const dur = playerRef.current.getDuration()
+                if (dur > 0) setDuration(Math.floor(dur))
+            } catch {}
+        }, 1000)
+        return () => clearInterval(interval)
+    }, [isHost, setCurrentTimestamp, setDuration])
 
     // Host: kirim timestamp ke Supabase tiap 5 detik via API
     useEffect(() => {
@@ -153,6 +176,10 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
             }}
             onReady={(e) => {
                 playerRef.current = e.target
+
+                // Set duration saat video siap
+                const dur = e.target.getDuration()
+                if (dur > 0) setDuration(Math.floor(dur))
 
                 // Listener: seekTo timestamp yang tersimpan di DB saat pertama kali load
                 if (!isHost && currentTimestamp > 0) {

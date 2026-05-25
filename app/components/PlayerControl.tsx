@@ -1,4 +1,5 @@
 'use client'
+import { useState } from 'react'
 import { useRoomStore } from '@/store/roomStore'
 import { supabase } from '@/lib/supabase'
 
@@ -7,14 +8,22 @@ type Props = {
     userId: string
 }
 
-export default function PlayerControls({ roomId, userId }: Props) {
-    const { currentTrack, queue, isPlaying, setIsPlaying, setCurrentTrack, setQueue, currentTimestamp } = useRoomStore()
+function formatTime(seconds: number): string {
+    const m = Math.floor(seconds / 60)
+    const s = seconds % 60
+    return `${m}:${s.toString().padStart(2, '0')}`
+}
 
-    async function broadcastUpdate(track: typeof currentTrack, playing: boolean) {
+export default function PlayerControls({ roomId, userId }: Props) {
+    const { currentTrack, queue, isPlaying, setIsPlaying, setCurrentTrack, setQueue, currentTimestamp, duration, requestSeek } = useRoomStore()
+    const [isSeeking, setIsSeeking] = useState(false)
+    const [seekValue, setSeekValue] = useState(0)
+
+    async function broadcastUpdate(track: typeof currentTrack, playing: boolean, ts?: number) {
         await fetch('/api/rooms/update', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ roomId, track, isPlaying: playing, currentTimestamp }),
+            body: JSON.stringify({ roomId, track, isPlaying: playing, currentTimestamp: ts ?? currentTimestamp }),
         })
     }
 
@@ -67,40 +76,147 @@ export default function PlayerControls({ roomId, userId }: Props) {
     }
 
     async function handlePrev() {
-        await fetch('/api/rooms/update', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ roomId, track: currentTrack, isPlaying: true, currentTimestamp: 0 }),
-        })
+        requestSeek(0)
+        await broadcastUpdate(currentTrack, true, 0)
     }
+
+    function handleSeekStart() {
+        setIsSeeking(true)
+        setSeekValue(currentTimestamp)
+    }
+
+    function handleSeekChange(e: React.ChangeEvent<HTMLInputElement>) {
+        setSeekValue(Number(e.target.value))
+    }
+
+    async function handleSeekEnd() {
+        setIsSeeking(false)
+        requestSeek(seekValue)
+        // Broadcast ke semua listener
+        await broadcastUpdate(currentTrack, isPlaying, seekValue)
+    }
+
+    const displayTime = isSeeking ? seekValue : currentTimestamp
+    const progress = duration > 0 ? (displayTime / duration) * 100 : 0
 
     return (
         <div className="pc">
-            <button onClick={handlePrev} className="pc-btn" title="Ulang dari awal">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" /></svg>
-            </button>
+            {/* Seek Bar */}
+            <div className="pc-seek-wrap">
+                <span className="pc-time">{formatTime(displayTime)}</span>
+                <div className="pc-seek-bar-container">
+                    <div className="pc-seek-bar-bg">
+                        <div className="pc-seek-bar-fill" style={{ width: `${progress}%` }} />
+                    </div>
+                    <input
+                        type="range"
+                        min={0}
+                        max={duration || 100}
+                        value={displayTime}
+                        onMouseDown={handleSeekStart}
+                        onTouchStart={handleSeekStart}
+                        onChange={handleSeekChange}
+                        onMouseUp={handleSeekEnd}
+                        onTouchEnd={handleSeekEnd}
+                        className="pc-seek-slider"
+                    />
+                </div>
+                <span className="pc-time">{formatTime(duration)}</span>
+            </div>
 
-            {isPlaying ? (
-                <button onClick={handlePause} className="pc-btn pc-btn-main" title="Jeda">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
+            {/* Buttons */}
+            <div className="pc-buttons">
+                <button onClick={handlePrev} className="pc-btn" title="Ulang dari awal">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" /></svg>
                 </button>
-            ) : (
-                <button onClick={handlePlay} className="pc-btn pc-btn-main" title="Putar">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-                </button>
-            )}
 
-            <button onClick={handleNext} className="pc-btn" title="Lagu berikutnya">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" /></svg>
-            </button>
+                {isPlaying ? (
+                    <button onClick={handlePause} className="pc-btn pc-btn-main" title="Jeda">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>
+                    </button>
+                ) : (
+                    <button onClick={handlePlay} className="pc-btn pc-btn-main" title="Putar">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                    </button>
+                )}
+
+                <button onClick={handleNext} className="pc-btn" title="Lagu berikutnya">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" /></svg>
+                </button>
+            </div>
 
             <style jsx>{`
                 .pc {
                     display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                    padding: 8px 0 4px;
+                }
+                .pc-seek-wrap {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    padding: 0 4px;
+                }
+                .pc-time {
+                    font-size: 11px;
+                    color: #888;
+                    font-variant-numeric: tabular-nums;
+                    min-width: 32px;
+                    text-align: center;
+                    font-family: monospace;
+                }
+                .pc-seek-bar-container {
+                    flex: 1;
+                    position: relative;
+                    height: 18px;
+                    display: flex;
+                    align-items: center;
+                }
+                .pc-seek-bar-bg {
+                    width: 100%;
+                    height: 4px;
+                    background: rgba(255, 255, 255, 0.08);
+                    border-radius: 4px;
+                    overflow: hidden;
+                }
+                .pc-seek-bar-fill {
+                    height: 100%;
+                    background: linear-gradient(90deg, #5682B1, #7DA8D4);
+                    border-radius: 4px;
+                    transition: width 0.15s linear;
+                }
+                .pc-seek-slider {
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    opacity: 0;
+                    cursor: pointer;
+                    margin: 0;
+                    -webkit-appearance: none;
+                    appearance: none;
+                }
+                .pc-seek-slider::-webkit-slider-thumb {
+                    -webkit-appearance: none;
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 50%;
+                    background: #5682B1;
+                    cursor: pointer;
+                }
+                .pc-seek-bar-container:hover .pc-seek-bar-bg {
+                    height: 6px;
+                }
+                .pc-seek-bar-container:hover .pc-seek-slider {
+                    opacity: 1;
+                }
+                .pc-buttons {
+                    display: flex;
                     gap: 12px;
                     align-items: center;
                     justify-content: center;
-                    padding: 8px 0 4px;
                 }
                 .pc-btn {
                     display: flex;
