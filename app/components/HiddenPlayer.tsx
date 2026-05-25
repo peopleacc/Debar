@@ -59,7 +59,7 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
         }
     }, [currentTimestamp, isHost])
 
-    // Play/pause saat isPlaying berubah
+    // Play/pause saat isPlaying berubah atau saat track berganti
     useEffect(() => {
         if (!playerRef.current) return
         if (isPlaying) {
@@ -69,11 +69,12 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
                     playerRef.current.seekTo(currentTimestamp, true)
                 }
             }
+            // Explicitly force play when track changes or isPlaying becomes true
             playerRef.current.playVideo()
         } else {
             playerRef.current.pauseVideo()
         }
-    }, [isPlaying])
+    }, [isPlaying, currentTrack?.ytVideoId, currentTimestamp, isHost])
 
     // Broadcast queue updated helper
     const broadcastQueueUpdate = useCallback(() => {
@@ -166,6 +167,11 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
                 // 0 = ENDED
                 if (e.data === 0 && isHost) {
                     await handleEnded()
+                }
+                
+                // Jika video baru dimuat (-1 UNSTARTED, 5 CUED) dan status kita isPlaying, paksa play
+                if ((e.data === -1 || e.data === 5) && isPlaying) {
+                    e.target.playVideo()
                 }
             }}
         />
