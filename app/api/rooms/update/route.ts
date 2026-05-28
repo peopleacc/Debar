@@ -3,22 +3,33 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin'
 
 export async function POST(req: Request) {
     try {
-        const { roomId, track, isPlaying, currentTimestamp } = await req.json()
+        const { roomId, track, isPlaying, currentTimestamp, playlistIndex } = await req.json()
 
         if (!roomId) {
             return NextResponse.json({ error: 'roomId is required' }, { status: 400 })
         }
 
+        const updateData: any = {
+            is_playing: isPlaying ?? false,
+            playback_position: currentTimestamp ?? 0,
+        }
+
+        // Update now playing fields jika track diberikan
+        if (track !== undefined) {
+            updateData.now_playing_yt_id = track?.ytVideoId ?? null
+            updateData.now_playing_title = track?.title ?? null
+            updateData.now_playing_artist = track?.artist ?? null
+            updateData.now_playing_cover = track?.coverUrl ?? null
+        }
+
+        // Update playlist index jika diberikan
+        if (playlistIndex !== undefined) {
+            updateData.playlist_index = playlistIndex
+        }
+
         const { error } = await supabaseAdmin
             .from('rooms')
-            .update({
-                now_playing_yt_id: track?.ytVideoId ?? null,
-                now_playing_title: track?.title ?? null,
-                now_playing_artist: track?.artist ?? null,
-                now_playing_cover: track?.coverUrl ?? null,
-                is_playing: isPlaying ?? false,
-                playback_position: currentTimestamp ?? 0,
-            })
+            .update(updateData)
             .eq('id', roomId)
 
         if (error) {
@@ -31,4 +42,3 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: err?.message || 'Unknown error' }, { status: 500 })
     }
 }
-

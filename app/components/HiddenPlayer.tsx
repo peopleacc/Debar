@@ -7,16 +7,17 @@ import { supabase } from '@/lib/supabase'
 type Props = {
     isHost: boolean
     roomId: string
-    onEnded?: () => void
 }
 
-export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
+export default function HiddenPlayer({ isHost, roomId }: Props) {
     const playerRef = useRef<YouTubePlayer | null>(null)
     const {
-        currentTrack, isPlaying, currentTimestamp, queue,
-        setQueue, setCurrentTrack, setIsPlaying,
+        currentTrack, isPlaying, currentTimestamp,
+        setCurrentTrack, setIsPlaying,
         isLocalMuted, seekRequest, clearSeekRequest,
-        setDuration, setCurrentTimestamp, duration
+        setDuration, setCurrentTimestamp, duration,
+        playlistVideoIds, playlistIndex, playlistStarted,
+        setPlaylistIndex, setPlaylistVideoIds, setPlaylistStarted
     } = useRoomStore()
 
     // =============================================
@@ -24,16 +25,18 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
     // supaya event handler YouTube SELALU membaca
     // nilai TERBARU tanpa masalah stale closure.
     // =============================================
-    const queueRef = useRef(queue)
-    const currentTrackRef = useRef(currentTrack)
+    const playlistVideoIdsRef = useRef(playlistVideoIds)
+    const playlistIndexRef = useRef(playlistIndex)
     const isPlayingRef = useRef(isPlaying)
     const isHostRef = useRef(isHost)
-    const isEndingRef = useRef(false)
+    const playlistStartedRef = useRef(playlistStarted)
+    const lastIndexRef = useRef(-1)
 
-    useEffect(() => { queueRef.current = queue }, [queue])
-    useEffect(() => { currentTrackRef.current = currentTrack }, [currentTrack])
+    useEffect(() => { playlistVideoIdsRef.current = playlistVideoIds }, [playlistVideoIds])
+    useEffect(() => { playlistIndexRef.current = playlistIndex }, [playlistIndex])
     useEffect(() => { isPlayingRef.current = isPlaying }, [isPlaying])
     useEffect(() => { isHostRef.current = isHost }, [isHost])
+    useEffect(() => { playlistStartedRef.current = playlistStarted }, [playlistStarted])
 
     // Handle local mute
     useEffect(() => {
@@ -82,7 +85,7 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
                     body: JSON.stringify({
                         roomId,
                         currentTimestamp: Math.floor(ts),
-                        videoId: currentTrackRef.current?.ytVideoId
+                        videoId: playlistVideoIdsRef.current[playlistIndexRef.current]
                     }),
                 })
             } catch (err) {
@@ -103,17 +106,11 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
         } catch {}
     }, [currentTimestamp, isHost])
 
-    // Play/pause saat isPlaying berubah atau saat track berganti
+    // Play/pause saat isPlaying berubah
     useEffect(() => {
         if (!playerRef.current) return
         try {
             if (isPlaying) {
-                if (!isHost) {
-                    const ts = playerRef.current.getCurrentTime()
-                    if (Math.abs(ts - currentTimestamp) > 2) {
-                        playerRef.current.seekTo(currentTimestamp, true)
-                    }
-                }
                 playerRef.current.playVideo()
             } else {
                 playerRef.current.pauseVideo()
@@ -121,87 +118,68 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
         } catch (err) {
             console.warn('YouTube player not ready:', err)
         }
-    }, [isPlaying, currentTrack?.ytVideoId, currentTimestamp, isHost])
+    }, [isPlaying])
 
+    // ==========================================
+    // EFEK UTAMA: Load playlist saat playlistVideoIds berubah
+    // ==========================================
+    useEffect(() => {
+        if (!playerRef.current || playlistVideoIds.length === 0) return
 
-    // Broadcast queue updated helper
-    const broadcastQueueUpdate = useCallback(() => {
-        const ch = supabase.channel(`queue-notify:${roomId}`)
-        ch.subscribe((status) => {
-            if (status === 'SUBSCRIBED') {
-                ch.send({ type: 'broadcast', event: 'queue_updated', payload: {} })
-                setTimeout(() => supabase.removeChannel(ch), 1000)
-            }
+        // Load playlist bawaan YouTube
+        playerRef.current.loadPlaylist({
+            playlist: playlistVideoIds,
+            index: playlistIndex,
+            startSeconds: currentTimestamp > 0 ? currentTimestamp : 0,
         })
-    }, [roomId])
+        lastIndexRef.current = playlistIndex
+    }, [playlistVideoIds]) // Hanya re-run saat playlist berubah (bukan index)
 
-    // Auto-play next song — menggunakan Ref agar selalu baca nilai queue terbaru
-    const handleEnded = useCallback(async () => {
-        if (isEndingRef.current) return
-        isEndingRef.current = true
+    // Listener: sync playlist index saat berubah dari Supabase
+    useEffect(() => {
+        if (isHost || !playerRef.current || playlistVideoIds.length === 0) return
+        if (playlistIndex !== lastIndexRef.current) {
+            try {
+                playerRef.current.playVideoAt(playlistIndex)
+                lastIndexRef.current = playlistIndex
+            } catch {}
+        }
+    }, [playlistIndex, isHost, playlistVideoIds])
+
+    // ==========================================
+    // Handle playlist ended: load next batch
+    // ==========================================
+    const handlePlaylistEnded = useCallback(async () => {
+        if (!isHostRef.current) return
 
         try {
-            if (onEnded) {
-                onEnded()
-                return
-            }
-
-            // Baca dari REF supaya selalu dapat nilai queue yang FRESH
-            const currentQueue = queueRef.current
-            const currentTrackNow = currentTrackRef.current
-
-            if (currentQueue.length === 0) {
-                setIsPlaying(false)
-                await fetch('/api/rooms/update', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ roomId, track: null, isPlaying: false, currentTimestamp: 0 }),
-                })
-                return
-            }
-
-            const next = currentQueue[0]
-            const remaining = currentQueue.slice(1)
-
-            // Mark lagu sekarang sebagai FINISHED
-            if (currentTrackNow) {
-                await supabase
-                    .from('room_queue')
-                    .update({ status: 'FINISHED' })
-                    .eq('room_id', roomId)
-                    .eq('youtube_video_id', currentTrackNow.ytVideoId)
-                    .eq('status', 'PLAYING')
-            }
-
-            // Mark lagu berikutnya sebagai PLAYING
-            await supabase
-                .from('room_queue')
-                .update({ status: 'PLAYING' })
-                .eq('room_id', roomId)
-                .eq('youtube_video_id', next.ytVideoId)
-                .eq('status', 'PENDING')
-
-            // TRIK SUPER: Panggil loadVideoById secara SINKRON langsung di dalam event ENDED
-            // Jangan menunggu React state (setCurrentTrack) karena itu asynchronous dan akan
-            // menghilangkan hak istimewa (privilege) Autoplay dari browser!
-            if (playerRef.current) {
-                playerRef.current.loadVideoById(next.ytVideoId)
-            }
-
-            setCurrentTrack(next)
-            setQueue(remaining)
-
-            await fetch('/api/rooms/update', {
+            const res = await fetch('/api/playlist/start', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ roomId, track: next, isPlaying: true, currentTimestamp: 0 }),
+                body: JSON.stringify({ roomId }),
             })
+            const data = await res.json()
 
-            broadcastQueueUpdate()
-        } finally {
-            setTimeout(() => { isEndingRef.current = false }, 1000)
+            if (data.started) {
+                setPlaylistVideoIds(data.videoIds)
+                setPlaylistIndex(0)
+                setPlaylistStarted(true)
+                setIsPlaying(true)
+                setCurrentTimestamp(0)
+                if (data.firstTrack) {
+                    setCurrentTrack(data.firstTrack)
+                }
+            } else {
+                // Tidak ada lagu lagi
+                setIsPlaying(false)
+                setPlaylistStarted(false)
+                setPlaylistVideoIds([])
+                setCurrentTrack(null)
+            }
+        } catch (err) {
+            console.error('Failed to load next batch:', err)
         }
-    }, [roomId, onEnded, setCurrentTrack, setQueue, setIsPlaying, broadcastQueueUpdate])
+    }, [roomId, setPlaylistVideoIds, setPlaylistIndex, setPlaylistStarted, setIsPlaying, setCurrentTimestamp, setCurrentTrack])
 
     // ==========================================
     // OS NOTIFICATION / MEDIA SESSION API
@@ -219,7 +197,6 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
 
             navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'
 
-            // Update posisi slider durasi di notifikasi
             if ('setPositionState' in navigator.mediaSession) {
                 try {
                     navigator.mediaSession.setPositionState({
@@ -227,62 +204,114 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
                         playbackRate: 1,
                         position: isNaN(currentTimestamp) || currentTimestamp < 0 || currentTimestamp > duration ? 0 : currentTimestamp
                     })
-                } catch (e) {
-                    // Abaikan error state posisi
-                }
+                } catch (e) {}
             }
 
-            // Aksi saat user klik tombol Next dari notifikasi layar HP
-            navigator.mediaSession.setActionHandler('nexttrack', async () => {
-                if (isHostRef.current) {
-                    await handleEnded() // Eksekusi persis seperti ganti lagu otomatis
+            navigator.mediaSession.setActionHandler('nexttrack', () => {
+                if (isHostRef.current && playerRef.current) {
+                    const ids = playlistVideoIdsRef.current
+                    const idx = playlistIndexRef.current
+                    if (idx < ids.length - 1) {
+                        playerRef.current.playVideoAt(idx + 1)
+                    }
                 }
             })
-            
-            // Aksi saat user klik tombol Pause dari notifikasi
+
             navigator.mediaSession.setActionHandler('pause', () => {
                 if (isHostRef.current) setIsPlaying(false)
             })
 
-            // Aksi saat user klik tombol Play dari notifikasi
             navigator.mediaSession.setActionHandler('play', () => {
                 if (isHostRef.current) setIsPlaying(true)
             })
         }
-    }, [currentTrack, isPlaying, handleEnded, setIsPlaying, currentTimestamp, duration])
+    }, [currentTrack, isPlaying, currentTimestamp, duration, setIsPlaying])
 
-    if (!currentTrack) return null
+    // Jika tidak ada playlist dan tidak ada track, jangan render
+    if (playlistVideoIds.length === 0 && !currentTrack) return null
 
-    // Gunakan wrapper 1x1 pixel (tanpa opacity: 0) agar browser mendeteksinya
-    // sebagai video aktif yang berhak memunculkan notifikasi Media Session
     return (
         <div style={{ position: 'fixed', bottom: 0, right: 0, width: '1px', height: '1px', overflow: 'hidden', zIndex: -1 }}>
             <YouTube
-                videoId={currentTrack.ytVideoId}
+                videoId={playlistVideoIds[0] || currentTrack?.ytVideoId || ''}
                 opts={{
                     width: '10',
                     height: '10',
-                    playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
+                    playerVars: { autoplay: 0, controls: 0, playsinline: 1 },
                 }}
                 onReady={(e) => {
                     playerRef.current = e.target
 
-                    const dur = e.target.getDuration()
-                    if (dur > 0) setDuration(Math.floor(dur))
-
-                    if (!isHostRef.current && currentTimestamp > 0) {
-                        e.target.seekTo(currentTimestamp, true)
-                    }
-
-                    if (isPlayingRef.current) {
-                        e.target.playVideo()
+                    // Jika ada playlist aktif, load playlist
+                    if (playlistVideoIdsRef.current.length > 0) {
+                        e.target.loadPlaylist({
+                            playlist: playlistVideoIdsRef.current,
+                            index: playlistIndexRef.current,
+                            startSeconds: currentTimestamp > 0 ? currentTimestamp : 0,
+                        })
+                        lastIndexRef.current = playlistIndexRef.current
                     }
                 }}
                 onStateChange={async (e) => {
-                    // Gunakan REF untuk membaca nilai terbaru (anti stale closure)
-                    // Hanya HOST yang menangani event ENDED (ganti lagu)
-                    if (e.data === 0 && isHostRef.current) {
-                        await handleEnded()
+                    // ENDED (state 0) — playlist YouTube habis semua lagunya
+                    if (e.data === 0) {
+                        if (isHostRef.current) {
+                            await handlePlaylistEnded()
+                        }
+                    }
+
+                    // PLAYING (state 1) — update now playing info saat lagu berubah di playlist
+                    if (e.data === 1 && playerRef.current) {
+                        try {
+                            const currentIdx = playerRef.current.getPlaylistIndex()
+                            if (currentIdx >= 0 && currentIdx !== lastIndexRef.current) {
+                                lastIndexRef.current = currentIdx
+                                setPlaylistIndex(currentIdx)
+
+                                const ids = playlistVideoIdsRef.current
+                                if (ids[currentIdx]) {
+                                    // Update durasi
+                                    const dur = playerRef.current.getDuration()
+                                    if (dur > 0) setDuration(Math.floor(dur))
+                                    setCurrentTimestamp(0)
+
+                                    // Host: update now playing info di database
+                                    if (isHostRef.current) {
+                                        // Ambil info lagu dari room_queue
+                                        const { data: trackData } = await supabase
+                                            .from('room_queue')
+                                            .select('*')
+                                            .eq('room_id', roomId)
+                                            .eq('youtube_video_id', ids[currentIdx])
+                                            .eq('status', 'PLAYING')
+                                            .limit(1)
+                                            .single()
+
+                                        if (trackData) {
+                                            const track = {
+                                                ytVideoId: trackData.youtube_video_id,
+                                                title: trackData.title,
+                                                artist: trackData.artist,
+                                                coverUrl: trackData.cover_url,
+                                            }
+                                            setCurrentTrack(track)
+
+                                            await fetch('/api/rooms/update', {
+                                                method: 'POST',
+                                                headers: { 'Content-Type': 'application/json' },
+                                                body: JSON.stringify({
+                                                    roomId,
+                                                    track,
+                                                    isPlaying: true,
+                                                    currentTimestamp: 0,
+                                                    playlistIndex: currentIdx,
+                                                }),
+                                            })
+                                        }
+                                    }
+                                }
+                            }
+                        } catch {}
                     }
 
                     // Jika video baru dimuat dan status isPlaying, paksa play

@@ -5,6 +5,7 @@ import { useRoomStore } from '@/store/roomStore'
 import SearchBar from '@/app/components/SearchBar'
 import SpotifyImport from '@/app/components/SpotifyImport'
 import QueueList from '@/app/components/QueueList'
+import NextPlaylist from '@/app/components/NextPlaylist'
 import HiddenPlayer from '@/app/components/HiddenPlayer'
 import PlayerControls from '@/app/components/PlayerControl'
 import NowPlaying from '@/app/components/NowPlaying'
@@ -21,7 +22,8 @@ type Props = {
 }
 
 export default function RoomClient({ roomId, roomCode, roomName, userId, userName, isHost }: Props) {
-    const { setCurrentTrack, setIsPlaying, setCurrentTimestamp, isLocalMuted, setIsLocalMuted } = useRoomStore()
+    const { setCurrentTrack, setIsPlaying, setCurrentTimestamp, isLocalMuted, setIsLocalMuted,
+            setPlaylistVideoIds, setPlaylistIndex, setPlaylistStarted } = useRoomStore()
     const [showMembers, setShowMembers] = useState(false)
     const [members, setMembers] = useState<{ id: string; name: string; image: string }[]>([])
     const [coHostIds, setCoHostIds] = useState<string[]>([])
@@ -59,6 +61,10 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                     }
                     setCurrentTimestamp(ts)
                     setCoHostIds(data.co_host_ids || [])
+                    // Playlist state
+                    setPlaylistVideoIds(data.playlist_video_ids || [])
+                    setPlaylistIndex(data.playlist_index ?? 0)
+                    setPlaylistStarted(data.playlist_started ?? false)
                     if (data.now_playing_yt_id) {
                         setCurrentTrack({
                             ytVideoId: data.now_playing_yt_id,
@@ -89,6 +95,10 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                 setCurrentTimestamp(ts)
                 // Update co_host_ids secara realtime
                 setCoHostIds(data.co_host_ids || [])
+                // Update playlist state secara realtime
+                setPlaylistVideoIds(data.playlist_video_ids || [])
+                setPlaylistIndex(data.playlist_index ?? 0)
+                setPlaylistStarted(data.playlist_started ?? false)
                 if (data.now_playing_yt_id) {
                     setCurrentTrack({
                         ytVideoId: data.now_playing_yt_id,
@@ -406,6 +416,10 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                                     Cari Musik
                                 </h3>
                                 <SearchBar roomId={roomId} userId={userId} />
+                            </div>
+
+                            <div className="room-panel room-panel-grow">
+                                <NextPlaylist roomId={roomId} isHost={isHost} />
                             </div>
                         </>
                     )}

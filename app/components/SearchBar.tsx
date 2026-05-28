@@ -26,7 +26,7 @@ export default function SearchBar({ roomId, userId }: { roomId: string; userId: 
 
     async function addToQueue(track: Track) {
         try {
-            const res = await fetch('/api/queue', {
+            const res = await fetch('/api/next-playlist', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -48,19 +48,19 @@ export default function SearchBar({ roomId, userId }: { roomId: string; userId: 
                 return
             }
 
-            const channel = supabase.channel(`queue-notify:${roomId}`)
+            const channel = supabase.channel(`next-playlist-notify:${roomId}`)
             channel.subscribe((status) => {
                 if (status === 'SUBSCRIBED') {
                     channel.send({
                         type: 'broadcast',
-                        event: 'queue_updated',
+                        event: 'next_playlist_updated',
                         payload: {}
                     })
                     setTimeout(() => supabase.removeChannel(channel), 1000)
                 }
             })
 
-            alert(`"${track.title}" ditambahkan ke antrean!`)
+            alert(`"${track.title}" ditambahkan ke Next Playlist!`)
         } catch (err) {
             console.error(err)
             alert("Terjadi kesalahan jaringan.")
