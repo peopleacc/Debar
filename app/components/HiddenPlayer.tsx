@@ -123,40 +123,6 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
         }
     }, [isPlaying, currentTrack?.ytVideoId, currentTimestamp, isHost])
 
-    // ==========================================
-    // OS NOTIFICATION / MEDIA SESSION API
-    // ==========================================
-    useEffect(() => {
-        if ('mediaSession' in navigator && currentTrack) {
-            navigator.mediaSession.metadata = new MediaMetadata({
-                title: currentTrack.title,
-                artist: currentTrack.artist || 'Debar Sync',
-                album: 'YouTube Audio',
-                artwork: [
-                    { src: currentTrack.coverUrl, sizes: '512x512', type: 'image/jpeg' }
-                ]
-            })
-
-            navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'
-
-            // Aksi saat user klik tombol Next dari notifikasi layar HP
-            navigator.mediaSession.setActionHandler('nexttrack', async () => {
-                if (isHostRef.current) {
-                    await handleEnded() // Eksekusi persis seperti ganti lagu otomatis
-                }
-            })
-            
-            // Aksi saat user klik tombol Pause dari notifikasi
-            navigator.mediaSession.setActionHandler('pause', () => {
-                if (isHostRef.current) setIsPlaying(false)
-            })
-
-            // Aksi saat user klik tombol Play dari notifikasi
-            navigator.mediaSession.setActionHandler('play', () => {
-                if (isHostRef.current) setIsPlaying(true)
-            })
-        }
-    }, [currentTrack, isPlaying, handleEnded, setIsPlaying])
 
     // Broadcast queue updated helper
     const broadcastQueueUpdate = useCallback(() => {
@@ -236,6 +202,41 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
             setTimeout(() => { isEndingRef.current = false }, 1000)
         }
     }, [roomId, onEnded, setCurrentTrack, setQueue, setIsPlaying, broadcastQueueUpdate])
+
+    // ==========================================
+    // OS NOTIFICATION / MEDIA SESSION API
+    // ==========================================
+    useEffect(() => {
+        if ('mediaSession' in navigator && currentTrack) {
+            navigator.mediaSession.metadata = new MediaMetadata({
+                title: currentTrack.title,
+                artist: currentTrack.artist || 'Debar Sync',
+                album: 'YouTube Audio',
+                artwork: [
+                    { src: currentTrack.coverUrl, sizes: '512x512', type: 'image/jpeg' }
+                ]
+            })
+
+            navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'
+
+            // Aksi saat user klik tombol Next dari notifikasi layar HP
+            navigator.mediaSession.setActionHandler('nexttrack', async () => {
+                if (isHostRef.current) {
+                    await handleEnded() // Eksekusi persis seperti ganti lagu otomatis
+                }
+            })
+            
+            // Aksi saat user klik tombol Pause dari notifikasi
+            navigator.mediaSession.setActionHandler('pause', () => {
+                if (isHostRef.current) setIsPlaying(false)
+            })
+
+            // Aksi saat user klik tombol Play dari notifikasi
+            navigator.mediaSession.setActionHandler('play', () => {
+                if (isHostRef.current) setIsPlaying(true)
+            })
+        }
+    }, [currentTrack, isPlaying, handleEnded, setIsPlaying])
 
     if (!currentTrack) return null
 
