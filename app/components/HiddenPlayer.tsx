@@ -110,6 +110,9 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
     useEffect(() => {
         if (!playerRef.current) return
         try {
+            const iframe = playerRef.current.getIframe()
+            if (!iframe) return
+
             if (isPlaying) {
                 playerRef.current.playVideo()
             } else {
@@ -228,7 +231,10 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
     }, [currentTrack, isPlaying, currentTimestamp, duration, setIsPlaying])
 
     // Jika tidak ada playlist dan tidak ada track, jangan render
-    if (playlistVideoIds.length === 0 && !currentTrack) return null
+    if (playlistVideoIds.length === 0 && !currentTrack) {
+        playerRef.current = null
+        return null
+    }
 
     return (
         <div style={{ position: 'fixed', bottom: 0, right: 0, width: '1px', height: '1px', overflow: 'hidden', zIndex: -1 }}>

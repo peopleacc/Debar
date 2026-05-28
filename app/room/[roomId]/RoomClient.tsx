@@ -58,8 +58,8 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                     let ts = data.playback_position ?? 0
                     if (!isHost) {
                         ts += 2 // kompensasi latency 2 detik
+                        setCurrentTimestamp(ts)
                     }
-                    setCurrentTimestamp(ts)
                     setCoHostIds(data.co_host_ids || [])
                     // Playlist state
                     setPlaylistVideoIds(data.playlist_video_ids || [])
@@ -91,8 +91,8 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                 let ts = data.playback_position ?? 0
                 if (!isHost) {
                     ts += 2 // kompensasi latency 2 detik
+                    setCurrentTimestamp(ts)
                 }
-                setCurrentTimestamp(ts)
                 // Update co_host_ids secara realtime
                 setCoHostIds(data.co_host_ids || [])
                 // Update playlist state secara realtime
