@@ -16,7 +16,7 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
         currentTrack, isPlaying, currentTimestamp, queue,
         setQueue, setCurrentTrack, setIsPlaying,
         isLocalMuted, seekRequest, clearSeekRequest,
-        setDuration, setCurrentTimestamp
+        setDuration, setCurrentTimestamp, duration
     } = useRoomStore()
 
     // =============================================
@@ -219,6 +219,19 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
 
             navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'
 
+            // Update posisi slider durasi di notifikasi
+            if ('setPositionState' in navigator.mediaSession) {
+                try {
+                    navigator.mediaSession.setPositionState({
+                        duration: isNaN(duration) || duration <= 0 ? 0 : duration,
+                        playbackRate: 1,
+                        position: isNaN(currentTimestamp) || currentTimestamp < 0 || currentTimestamp > duration ? 0 : currentTimestamp
+                    })
+                } catch (e) {
+                    // Abaikan error state posisi
+                }
+            }
+
             // Aksi saat user klik tombol Next dari notifikasi layar HP
             navigator.mediaSession.setActionHandler('nexttrack', async () => {
                 if (isHostRef.current) {
@@ -236,44 +249,48 @@ export default function HiddenPlayer({ isHost, roomId, onEnded }: Props) {
                 if (isHostRef.current) setIsPlaying(true)
             })
         }
-    }, [currentTrack, isPlaying, handleEnded, setIsPlaying])
+    }, [currentTrack, isPlaying, handleEnded, setIsPlaying, currentTimestamp, duration])
 
     if (!currentTrack) return null
 
+    // Gunakan wrapper 1x1 pixel (tanpa opacity: 0) agar browser mendeteksinya
+    // sebagai video aktif yang berhak memunculkan notifikasi Media Session
     return (
-        <YouTube
-            videoId={currentTrack.ytVideoId}
-            opts={{
-                width: '0',
-                height: '0',
-                playerVars: { autoplay: 1, controls: 0 },
-            }}
-            onReady={(e) => {
-                playerRef.current = e.target
+        <div style={{ position: 'fixed', bottom: 0, right: 0, width: '1px', height: '1px', overflow: 'hidden', zIndex: -1 }}>
+            <YouTube
+                videoId={currentTrack.ytVideoId}
+                opts={{
+                    width: '10',
+                    height: '10',
+                    playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
+                }}
+                onReady={(e) => {
+                    playerRef.current = e.target
 
-                const dur = e.target.getDuration()
-                if (dur > 0) setDuration(Math.floor(dur))
+                    const dur = e.target.getDuration()
+                    if (dur > 0) setDuration(Math.floor(dur))
 
-                if (!isHostRef.current && currentTimestamp > 0) {
-                    e.target.seekTo(currentTimestamp, true)
-                }
+                    if (!isHostRef.current && currentTimestamp > 0) {
+                        e.target.seekTo(currentTimestamp, true)
+                    }
 
-                if (isPlayingRef.current) {
-                    e.target.playVideo()
-                }
-            }}
-            onStateChange={async (e) => {
-                // Gunakan REF untuk membaca nilai terbaru (anti stale closure)
-                // Hanya HOST yang menangani event ENDED (ganti lagu)
-                if (e.data === 0 && isHostRef.current) {
-                    await handleEnded()
-                }
+                    if (isPlayingRef.current) {
+                        e.target.playVideo()
+                    }
+                }}
+                onStateChange={async (e) => {
+                    // Gunakan REF untuk membaca nilai terbaru (anti stale closure)
+                    // Hanya HOST yang menangani event ENDED (ganti lagu)
+                    if (e.data === 0 && isHostRef.current) {
+                        await handleEnded()
+                    }
 
-                // Jika video baru dimuat dan status isPlaying, paksa play
-                if ((e.data === -1 || e.data === 5) && isPlayingRef.current) {
-                    e.target.playVideo()
-                }
-            }}
-        />
+                    // Jika video baru dimuat dan status isPlaying, paksa play
+                    if ((e.data === -1 || e.data === 5) && isPlayingRef.current) {
+                        e.target.playVideo()
+                    }
+                }}
+            />
+        </div>
     )
 }
