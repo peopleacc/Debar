@@ -19,9 +19,10 @@ type Props = {
     userId: string
     userName: string
     isHost: boolean
+    initialRoomData: any
 }
 
-export default function RoomClient({ roomId, roomCode, roomName, userId, userName, isHost }: Props) {
+export default function RoomClient({ roomId, roomCode, roomName, userId, userName, isHost, initialRoomData }: Props) {
     const { setCurrentTrack, setIsPlaying, setCurrentTimestamp, isLocalMuted, setIsLocalMuted,
             setPlaylistVideoIds, setPlaylistIndex, setPlaylistStarted } = useRoomStore()
     const [showMembers, setShowMembers] = useState(false)
@@ -46,36 +47,35 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
     const canManageMusic = isHost || isCoHost
 
     useEffect(() => {
-        // Ambil data awal dari database saat pertama kali load (menggunakan Client/RLS)
-        supabase.from('rooms').select('*').eq('id', roomId).single()
-            .then(({ data, error }) => {
-                if (error) {
-                    console.error('Gagal ambil data room (Cek izin RLS di Supabase!):', JSON.stringify(error))
-                    return
-                }
-                if (data) {
-                    setIsPlaying(data.is_playing ?? false)
-                    let ts = data.playback_position ?? 0
-                    if (!isHost) {
-                        ts += 2 // kompensasi latency 2 detik
-                        setCurrentTimestamp(ts)
-                    }
-                    setCoHostIds(data.co_host_ids || [])
-                    // Playlist state
-                    setPlaylistVideoIds(data.playlist_video_ids || [])
-                    setPlaylistIndex(data.playlist_index ?? 0)
-                    setPlaylistStarted(data.playlist_started ?? false)
-                    if (data.now_playing_yt_id) {
-                        setCurrentTrack({
-                            ytVideoId: data.now_playing_yt_id,
-                            title: data.now_playing_title ?? '',
-                            artist: data.now_playing_artist ?? '',
-                            coverUrl: data.now_playing_cover ?? '',
-                        })
-                    }
-                }
-            })
+        // Gunakan data awal dari server (bypasses RLS) untuk menghindari error PGRST116 saat reload
+        if (initialRoomData) {
+            setIsPlaying(initialRoomData.is_playing ?? false)
+            let ts = initialRoomData.playback_position ?? 0
+            if (!isHost) {
+                ts += 2 // kompensasi latency 2 detik
+                setCurrentTimestamp(ts)
+            }
+            const newCoHosts = initialRoomData.co_host_ids || []
+            setCoHostIds(prev => JSON.stringify(prev) !== JSON.stringify(newCoHosts) ? newCoHosts : prev)
 
+            // Playlist state
+            const currentPlaylist = useRoomStore.getState().playlistVideoIds || []
+            const newPlaylist = initialRoomData.playlist_video_ids || []
+            if (JSON.stringify(currentPlaylist) !== JSON.stringify(newPlaylist)) {
+                setPlaylistVideoIds(newPlaylist)
+            }
+            
+            setPlaylistIndex(initialRoomData.playlist_index ?? 0)
+            setPlaylistStarted(initialRoomData.playlist_started ?? false)
+            if (initialRoomData.now_playing_yt_id) {
+                setCurrentTrack({
+                    ytVideoId: initialRoomData.now_playing_yt_id,
+                    title: initialRoomData.now_playing_title ?? '',
+                    artist: initialRoomData.now_playing_artist ?? '',
+                    coverUrl: initialRoomData.now_playing_cover ?? '',
+                })
+            }
+        }
 
         // Subscribe Realtime ke perubahan tabel rooms (Now Playing state + co_host_ids)
         const channel = supabase
@@ -94,9 +94,16 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                     setCurrentTimestamp(ts)
                 }
                 // Update co_host_ids secara realtime
-                setCoHostIds(data.co_host_ids || [])
+                const newCoHosts = data.co_host_ids || []
+                setCoHostIds(prev => JSON.stringify(prev) !== JSON.stringify(newCoHosts) ? newCoHosts : prev)
+                
                 // Update playlist state secara realtime
-                setPlaylistVideoIds(data.playlist_video_ids || [])
+                const currentPlaylist = useRoomStore.getState().playlistVideoIds || []
+                const newPlaylist = data.playlist_video_ids || []
+                if (JSON.stringify(currentPlaylist) !== JSON.stringify(newPlaylist)) {
+                    setPlaylistVideoIds(newPlaylist)
+                }
+                
                 setPlaylistIndex(data.playlist_index ?? 0)
                 setPlaylistStarted(data.playlist_started ?? false)
                 if (data.now_playing_yt_id) {
@@ -509,8 +516,8 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
                                                 {memberIsHost && <span className="room-member-role-tag host-tag">👑</span>}
                                                 {memberIsCoHost && !memberIsHost && <span className="room-member-role-tag cohost-tag">⭐</span>}
                                             </span>
-                                            {/* Tombol Co-Host hanya muncul untuk Host, dan bukan untuk dirinya sendiri */}
-                                            {isHost && m.id !== userId && (
+                                            {/* Tombol Co-Host hanya muncul untuk Host, dan bukan untuk dirinya sendiri, serta bukan untuk akun Guest */}
+                                            {isHost && m.id !== userId && !m.id.startsWith('guest_') && (
                                                 <button
                                                     className={`room-cohost-btn ${memberIsCoHost ? 'demote' : 'promote'}`}
                                                     onClick={() => handleCoHostAction(m.id, memberIsCoHost ? 'demote' : 'promote')}

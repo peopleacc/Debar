@@ -35,6 +35,7 @@ export async function GET() {
     const { data, error } = await supabaseAdmin
         .from('rooms')
         .select('*, room_participants(count)')
+        .eq('is_public', true)
         .order('created_at', { ascending: false })
         .limit(20)
 
@@ -55,7 +56,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-    const { hostId, roomName, roomPassword } = await req.json()
+    const { hostId, roomName, roomPassword, isPublic } = await req.json()
     const room_code = generateCode()
 
     const { data, error } = await supabaseAdmin
@@ -65,6 +66,7 @@ export async function POST(req: Request) {
             host_id: hostId,
             room_name: roomName || `Room ${room_code}`,
             room_password: roomPassword?.trim() || null,
+            is_public: isPublic ?? true,
         })
         .select()
         .single()

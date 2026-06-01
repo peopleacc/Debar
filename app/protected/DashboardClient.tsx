@@ -36,6 +36,7 @@ export default function DashboardClient({ session }: Props) {
     const [showCreateModal, setShowCreateModal] = useState(false)
     const [roomName, setRoomName] = useState('')
     const [roomPassword, setRoomPassword] = useState('')
+    const [isPublic, setIsPublic] = useState(true)
 
     // Modal Join Room via kode
     const [showJoinModal, setShowJoinModal] = useState(false)
@@ -75,6 +76,7 @@ export default function DashboardClient({ session }: Props) {
                 hostId: session.user.id,
                 roomName: roomName.trim(),
                 roomPassword: roomPassword.trim() || undefined,
+                isPublic,
             }),
         })
         const data = await res.json()
@@ -240,7 +242,7 @@ export default function DashboardClient({ session }: Props) {
                             ) : (
                                 <button
                                     className="dash-btn-create"
-                                    onClick={() => { setShowCreateModal(true); setRoomName('') }}
+                                    onClick={() => { setShowCreateModal(true); setRoomName(''); setRoomPassword(''); setIsPublic(true) }}
                                     disabled={loading}
                                 >
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -378,6 +380,93 @@ export default function DashboardClient({ session }: Props) {
                                 maxLength={50}
                             />
                             <p className="dash-modal-hint">Jika diisi, tamu harus memasukkan password untuk masuk ke room ini.</p>
+                            
+                            <label className="dash-modal-label" style={{ marginTop: '16px' }}>Visibilitas Room</label>
+                            <div className="room-visibility-toggle">
+                                <button
+                                    type="button"
+                                    className={`visibility-option ${isPublic ? 'visibility-active' : ''}`}
+                                    onClick={() => setIsPublic(true)}
+                                >
+                                    <span className="visibility-icon">🌐</span>
+                                    <div className="visibility-text">
+                                        <span className="visibility-title">Public</span>
+                                        <span className="visibility-desc">Tampil di daftar room</span>
+                                    </div>
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`visibility-option ${!isPublic ? 'visibility-active visibility-private' : ''}`}
+                                    onClick={() => setIsPublic(false)}
+                                >
+                                    <span className="visibility-icon">🔒</span>
+                                    <div className="visibility-text">
+                                        <span className="visibility-title">Private</span>
+                                        <span className="visibility-desc">Hanya via kode rahasia</span>
+                                    </div>
+                                </button>
+                            </div>
+                            <style>{`
+                                .room-visibility-toggle {
+                                    display: flex;
+                                    gap: 10px;
+                                    margin-top: 8px;
+                                    margin-bottom: 4px;
+                                }
+                                .visibility-option {
+                                    flex: 1;
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 10px;
+                                    padding: 12px 14px;
+                                    background: rgba(255,255,255,0.03);
+                                    border: 1.5px solid rgba(255,255,255,0.07);
+                                    border-radius: 12px;
+                                    cursor: pointer;
+                                    transition: all 0.2s ease;
+                                    text-align: left;
+                                    font-family: inherit;
+                                }
+                                .visibility-option:hover {
+                                    background: rgba(255,255,255,0.06);
+                                    border-color: rgba(255,255,255,0.12);
+                                }
+                                .visibility-active {
+                                    background: rgba(86,130,177,0.12) !important;
+                                    border-color: #5682B1 !important;
+                                    box-shadow: 0 0 0 1px rgba(86,130,177,0.2);
+                                }
+                                .visibility-private.visibility-active {
+                                    background: rgba(239,68,68,0.1) !important;
+                                    border-color: #ef4444 !important;
+                                    box-shadow: 0 0 0 1px rgba(239,68,68,0.2);
+                                }
+                                .visibility-icon {
+                                    font-size: 20px;
+                                    line-height: 1;
+                                    flex-shrink: 0;
+                                }
+                                .visibility-text {
+                                    display: flex;
+                                    flex-direction: column;
+                                    gap: 2px;
+                                }
+                                .visibility-title {
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    color: #ddd;
+                                    line-height: 1;
+                                }
+                                .visibility-desc {
+                                    font-size: 11px;
+                                    color: #666;
+                                    line-height: 1;
+                                }
+                                .visibility-active .visibility-title { color: #7DA8D4; }
+                                .visibility-private.visibility-active .visibility-title { color: #f87171; }
+                                .visibility-active .visibility-desc { color: #5682B1; }
+                                .visibility-private.visibility-active .visibility-desc { color: #ef4444; }
+                            `}</style>
                         </div>
                         <div className="dash-modal-footer">
                             <button className="dash-modal-cancel" onClick={() => setShowCreateModal(false)}>

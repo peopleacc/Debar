@@ -70,6 +70,7 @@ export default function NextPlaylist({ roomId, isHost }: { roomId: string; isHos
             const data = await res.json()
 
             if (data.started) {
+                setTracks([]) // Langsung kosongkan UI tanpa menunggu sinkronisasi Realtime DB
                 setPlaylistVideoIds(data.videoIds)
                 setPlaylistIndex(0)
                 setPlaylistStarted(true)

@@ -32,13 +32,9 @@ export async function POST(req: Request) {
             .select('*', { count: 'exact', head: true })
             .eq('room_id', roomId)
 
-        // 3. Jika room kosong → hapus room (queue ikut terhapus via CASCADE)
-        if (count === 0) {
-            await supabaseAdmin
-                .from('rooms')
-                .delete()
-                .eq('id', roomId)
-        }
+        // 3. (Dihapus) Jangan hapus room secara otomatis meskipun kosong.
+        // Ini untuk mencegah room terhapus saat Host hanya me-refresh (F5) halaman.
+        // Room yang mati bisa dibersihkan menggunakan Cron Job atau tombol End Room nanti.
 
         return NextResponse.json({ success: true })
     } catch (error: any) {

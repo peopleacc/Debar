@@ -150,6 +150,35 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
     }, [playlistIndex, isHost, playlistVideoIds])
 
     // ==========================================
+    // Handle UI skip buttons (Next/Prev) dari PlayerControls
+    // ==========================================
+    useEffect(() => {
+        const handleNext = () => {
+            if (isHostRef.current && playerRef.current) {
+                const ids = playlistVideoIdsRef.current
+                const idx = playlistIndexRef.current
+                if (idx < ids.length - 1) {
+                    playerRef.current.playVideoAt(idx + 1)
+                }
+            }
+        }
+        const handlePrev = () => {
+            if (isHostRef.current && playerRef.current) {
+                const idx = playlistIndexRef.current
+                if (idx > 0) {
+                    playerRef.current.playVideoAt(idx - 1)
+                }
+            }
+        }
+        window.addEventListener('player-next', handleNext)
+        window.addEventListener('player-prev', handlePrev)
+        return () => {
+            window.removeEventListener('player-next', handleNext)
+            window.removeEventListener('player-prev', handlePrev)
+        }
+    }, [])
+
+    // ==========================================
     // Handle playlist ended: load next batch
     // ==========================================
     const handlePlaylistEnded = useCallback(async () => {
@@ -259,9 +288,12 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
                     }
                 }}
                 onStateChange={async (e) => {
-                    // ENDED (state 0) — playlist YouTube habis semua lagunya
-                    if (e.data === 0) {
-                        if (isHostRef.current) {
+                    // ENDED (state 0) — bisa jadi per lagu, atau seluruh playlist habis
+                    if (e.data === 0 && isHostRef.current) {
+                        const currentIdx = playerRef.current?.getPlaylistIndex() ?? playlistIndexRef.current
+                        const totalTracks = playlistVideoIdsRef.current.length
+                        // HANYA panggil handlePlaylistEnded jika ini benar-benar lagu TERAKHIR di playlist
+                        if (currentIdx >= totalTracks - 1) {
                             await handlePlaylistEnded()
                         }
                     }

@@ -14,7 +14,7 @@ export default async function RoomPage({ params }: { params: Promise<{ roomId: s
     for (let attempt = 0; attempt < 5; attempt++) {
         const { data } = await supabaseAdmin
             .from('rooms')
-            .select('host_id, room_code, room_name')
+            .select('*')
             .eq('id', roomId)
             .single()
 
@@ -38,6 +38,7 @@ export default async function RoomPage({ params }: { params: Promise<{ roomId: s
             userId={session.user.id || ''}
             userName={session.user.name ?? ''}
             isHost={isHost}
+            initialRoomData={room}
         />
     )
 }

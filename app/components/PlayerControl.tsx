@@ -16,7 +16,7 @@ function formatTime(seconds: number): string {
 }
 
 export default function PlayerControls({ roomId, userId }: Props) {
-    const { currentTrack, queue, isPlaying, setIsPlaying, setCurrentTrack, setQueue, currentTimestamp, duration, requestSeek } = useRoomStore()
+    const { currentTrack, isPlaying, setIsPlaying, currentTimestamp, duration, requestSeek, playlistVideoIds, playlistIndex } = useRoomStore()
     const [isSeeking, setIsSeeking] = useState(false)
     const [seekValue, setSeekValue] = useState(0)
 
@@ -39,46 +39,20 @@ export default function PlayerControls({ roomId, userId }: Props) {
     }
 
     async function handleNext() {
-        if (queue.length === 0) return
-
-        // Mark lagu sekarang sebagai FINISHED di DB
-        if (currentTrack) {
-            await supabase
-                .from('room_queue')
-                .update({ status: 'FINISHED' })
-                .eq('room_id', roomId)
-                .eq('youtube_video_id', currentTrack.ytVideoId)
-                .eq('status', 'PLAYING')
+        if (playlistIndex < playlistVideoIds.length - 1) {
+            window.dispatchEvent(new Event('player-next'))
         }
-
-        const next = queue[0]
-        const remaining = queue.slice(1)
-
-        // Mark lagu berikutnya sebagai PLAYING
-        await supabase
-            .from('room_queue')
-            .update({ status: 'PLAYING' })
-            .eq('room_id', roomId)
-            .eq('youtube_video_id', next.ytVideoId)
-            .eq('status', 'PENDING')
-
-        setCurrentTrack(next)
-        setQueue(remaining)
-        await broadcastUpdate(next, true)
-
-        // Broadcast queue update ke semua listener
-        const ch = supabase.channel(`queue-notify:${roomId}`)
-        ch.subscribe((status) => {
-            if (status === 'SUBSCRIBED') {
-                ch.send({ type: 'broadcast', event: 'queue_updated', payload: {} })
-                setTimeout(() => supabase.removeChannel(ch), 1000)
-            }
-        })
     }
 
     async function handlePrev() {
-        requestSeek(0)
-        await broadcastUpdate(currentTrack, true, 0)
+        if (currentTimestamp > 3 || playlistIndex === 0) {
+            // Jika sudah lebih dari 3 detik, kembali ke awal lagu
+            requestSeek(0)
+            await broadcastUpdate(currentTrack, true, 0)
+        } else {
+            // Jika kurang dari 3 detik dan ada lagu sebelumnya, kembali ke lagu sebelumnya
+            window.dispatchEvent(new Event('player-prev'))
+        }
     }
 
     function handleSeekStart() {
