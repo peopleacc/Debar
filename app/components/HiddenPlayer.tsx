@@ -357,6 +357,22 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
                         e.target.playVideo()
                     }
                 }}
+                onError={async (e) => {
+                    console.warn('YouTube Player Error:', e.data)
+                    // Jika Host yang mengontrol playlist, lakukan skip
+                    if (isHostRef.current && playerRef.current) {
+                        const currentIdx = playerRef.current.getPlaylistIndex() ?? playlistIndexRef.current
+                        const totalTracks = playlistVideoIdsRef.current.length
+                        
+                        if (currentIdx < totalTracks - 1) {
+                            // Langsung skip ke lagu berikutnya di playlist
+                            playerRef.current.playVideoAt(currentIdx + 1)
+                        } else {
+                            // Jika ini lagu terakhir dan error, akhiri playlist / muat batch berikutnya
+                            await handlePlaylistEnded()
+                        }
+                    }
+                }}
             />
         </div>
     )

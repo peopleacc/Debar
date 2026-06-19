@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     // Convert setiap track name → cari YouTube ID-nya
     const results = await Promise.all(
         tracks.slice(0, 50).map(async (track: any) => {
-            const query = `lirik lagu ${track.name} ${track.artists?.[0]?.name ?? ''}`
+            const query = `lirik lagu ${track.name} ${track.artist ?? ''}`
             
             try {
                 const result = await yts.GetListByKeyword(query, false, 1, [{type: 'video'}])
@@ -26,14 +26,14 @@ export async function POST(req: Request) {
                 return {
                     youtube_video_id: video?.id ?? null,
                     title: track.name,
-                    artist: track.artists?.[0]?.name ?? '',
+                    artist: track.artist ?? '',
                     cover_url: '/logo-spotify.jpg',
                 }
             } catch (err) {
                 return {
                     youtube_video_id: null,
                     title: track.name,
-                    artist: track.artists?.[0]?.name ?? '',
+                    artist: track.artist ?? '',
                     cover_url: '/logo-spotify.jpg',
                 }
             }

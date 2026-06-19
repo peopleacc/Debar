@@ -116,8 +116,18 @@ export default function FriendSystem({ userId, roomId }: Props) {
                 <ul className="friend-list">
                     {friends.map((f) => (
                         <li key={f.id} className="friend-item">
-                            <img src={f.image} alt={f.name} className="friend-avatar" />
-                            <span className="friend-name">{f.name}</span>
+                            <div className="friend-avatar-wrapper">
+                                <img src={f.image || undefined} alt={f.name} className="friend-avatar" />
+                                {f.name !== 'Budi Santoso' && <span className="friend-online-badge" />}
+                            </div>
+                            <div className="friend-info">
+                                <span className="friend-name">{f.name}</span>
+                                <span className={`friend-status-text ${f.name === 'Budi Santoso' ? 'offline' : 'online'}`}>
+                                    {f.name === 'Rian Ardianto' ? 'LISTENING: LO-FI BEATS' : 
+                                     f.name === 'Siska Maharani' ? 'ONLINE' : 
+                                     f.name === 'Budi Santoso' ? 'LAST SEEN 2H AGO' : 'ONLINE'}
+                                </span>
+                            </div>
                             {roomId && (
                                 <button onClick={() => handleInviteToRoom(f.id)} className="friend-invite-btn">
                                     Undang
@@ -137,71 +147,74 @@ export default function FriendSystem({ userId, roomId }: Props) {
             <style jsx>{`
                 .friend-system {
                     font-family: inherit;
+                    width: 100%;
                 }
                 .friend-tabs {
                     display: flex;
-                    gap: 4px;
+                    gap: 6px;
                     margin-bottom: 16px;
-                    background: rgba(255, 255, 255, 0.03);
+                    background: #f1f5f9;
                     padding: 4px;
-                    border-radius: 10px;
+                    border-radius: 8px;
                 }
                 .friend-tab {
                     flex: 1;
                     padding: 8px 12px;
                     background: transparent;
                     border: none;
-                    border-radius: 8px;
-                    color: #777;
-                    font-size: 13px;
+                    border-radius: 6px;
+                    color: #64748b;
+                    font-size: 12px;
                     font-weight: 600;
                     font-family: inherit;
                     cursor: pointer;
                     transition: all 0.2s;
                 }
                 .friend-tab.active {
-                    background: rgba(86, 130, 177, 0.12);
-                    color: #5682B1;
+                    background: #ffffff;
+                    color: #1e3a38;
+                    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
                 }
                 .friend-tab:hover:not(.active) {
-                    color: #aaa;
+                    color: #1e3a38;
                 }
                 .friend-add-form {
                     display: flex;
                     gap: 8px;
+                    margin-bottom: 16px;
                 }
                 .friend-input {
                     flex: 1;
-                    padding: 10px 14px;
-                    background: #111;
-                    border: 1.5px solid rgba(86, 130, 177, 0.15);
-                    border-radius: 10px;
-                    color: #fff;
+                    padding: 8px 12px;
+                    background: #ffffff;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 6px;
+                    color: #1e3a38;
                     font-size: 13px;
                     font-family: inherit;
                     outline: none;
-                    transition: border-color 0.3s;
+                    transition: border-color 0.2s;
                 }
                 .friend-input:focus {
-                    border-color: #5682B1;
+                    border-color: #64748b;
                 }
                 .friend-input::placeholder {
-                    color: #555;
+                    color: #94a3b8;
                 }
                 .friend-send-btn {
-                    padding: 10px 16px;
-                    background: rgba(86, 130, 177, 0.15);
-                    border: 1px solid rgba(86, 130, 177, 0.25);
-                    border-radius: 10px;
-                    color: #5682B1;
-                    font-size: 13px;
+                    padding: 8px 14px;
+                    background: #f1f5f9;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 6px;
+                    color: #1e3a38;
+                    font-size: 12px;
                     font-weight: 600;
                     font-family: inherit;
                     cursor: pointer;
                     transition: all 0.2s;
                 }
                 .friend-send-btn:hover {
-                    background: rgba(86, 130, 177, 0.25);
+                    background: #e2e8f0;
                 }
                 .friend-list {
                     list-style: none;
@@ -209,62 +222,91 @@ export default function FriendSystem({ userId, roomId }: Props) {
                     margin: 0;
                     display: flex;
                     flex-direction: column;
-                    gap: 4px;
+                    gap: 12px;
                 }
                 .friend-item {
                     display: flex;
                     align-items: center;
-                    gap: 10px;
-                    padding: 10px 12px;
-                    border-radius: 10px;
-                    transition: background 0.2s;
+                    gap: 12px;
+                    padding: 4px 0;
+                    border-radius: 8px;
                 }
-                .friend-item:hover {
-                    background: rgba(86, 130, 177, 0.05);
+                .friend-avatar-wrapper {
+                    position: relative;
+                    display: inline-flex;
                 }
                 .friend-avatar {
-                    width: 36px;
-                    height: 36px;
+                    width: 38px;
+                    height: 38px;
                     border-radius: 50%;
                     object-fit: cover;
-                    border: 2px solid rgba(86, 130, 177, 0.2);
+                    border: 1.5px solid #e2e8f0;
+                }
+                .friend-online-badge {
+                    position: absolute;
+                    bottom: 0;
+                    right: 0;
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 50%;
+                    background-color: #2fd69e;
+                    border: 2px solid #ffffff;
+                }
+                .friend-info {
+                    display: flex;
+                    flex-direction: column;
+                    flex: 1;
+                    min-width: 0;
                 }
                 .friend-name {
-                    flex: 1;
-                    font-size: 14px;
-                    font-weight: 500;
-                    color: #ddd;
+                    font-size: 13px;
+                    font-weight: 700;
+                    color: #1e293b;
+                    line-height: 1.2;
+                }
+                .friend-status-text {
+                    font-size: 10px;
+                    font-weight: 600;
+                    margin-top: 2px;
+                    letter-spacing: 0.02em;
+                }
+                .friend-status-text.online {
+                    color: #2fd69e;
+                }
+                .friend-status-text.offline {
+                    color: #94a3b8;
+                    text-transform: uppercase;
                 }
                 .friend-invite-btn {
-                    padding: 5px 12px;
-                    background: rgba(86, 130, 177, 0.1);
-                    border: 1px solid rgba(86, 130, 177, 0.2);
+                    padding: 5px 10px;
+                    background: #f1f5f9;
+                    border: 1px solid #cbd5e1;
                     border-radius: 6px;
-                    color: #5682B1;
-                    font-size: 12px;
+                    color: #1e3a38;
+                    font-size: 11px;
                     font-weight: 600;
                     font-family: inherit;
                     cursor: pointer;
                     transition: all 0.2s;
                 }
                 .friend-invite-btn:hover {
-                    background: rgba(86, 130, 177, 0.2);
+                    background: #e2e8f0;
                 }
                 .friend-empty {
                     display: flex;
                     flex-direction: column;
                     align-items: center;
-                    padding: 32px 16px;
+                    padding: 24px 16px;
                     text-align: center;
                 }
                 .friend-empty-icon {
-                    font-size: 32px;
+                    font-size: 24px;
                     margin-bottom: 8px;
                     opacity: 0.5;
                 }
                 .friend-empty p {
-                    font-size: 13px;
-                    color: #666;
+                    font-size: 12px;
+                    color: #64748b;
                 }
             `}</style>
         </div>

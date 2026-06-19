@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react'
 import { signOut } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import FriendSystem from '@/app/components/FriendSystem'
+import ProfileModal from '@/app/components/ProfileModal'
+import LogoSVG from '@/app/components/LogoSVG'
 import './dashboard.css'
 
 type Props = {
@@ -31,6 +33,7 @@ export default function DashboardClient({ session }: Props) {
     const [rooms, setRooms] = useState<Room[]>([])
     const [loading, setLoading] = useState(false)
     const [loadingRooms, setLoadingRooms] = useState(true)
+    const [searchQuery, setSearchQuery] = useState('')
 
     // Modal Create Room
     const [showCreateModal, setShowCreateModal] = useState(false)
@@ -51,6 +54,11 @@ export default function DashboardClient({ session }: Props) {
 
     // Profile dropdown
     const [showProfile, setShowProfile] = useState(false)
+
+    // Profile modal
+    const [showProfileModal, setShowProfileModal] = useState(false)
+    const [profileModalTab, setProfileModalTab] = useState<'profile' | 'playlist'>('profile')
+    const [currentName, setCurrentName] = useState(session.user?.name || '')
 
     useEffect(() => {
         loadRooms()
@@ -161,14 +169,37 @@ export default function DashboardClient({ session }: Props) {
         return `${Math.floor(hours / 24)} hari lalu`
     }
 
+    const filteredRooms = rooms.filter((room) => {
+        const query = searchQuery.toLowerCase();
+        return (
+            room.room_name?.toLowerCase().includes(query) ||
+            room.room_code?.toLowerCase().includes(query) ||
+            (room.now_playing_title && room.now_playing_title.toLowerCase().includes(query)) ||
+            (room.users?.name && room.users.name.toLowerCase().includes(query))
+        );
+    });
+
     return (
         <div className="dashboard-page">
             {/* ===== HEADER / NAVBAR ===== */}
             <header className="dash-header">
                 <div className="dash-header-inner">
                     <div className="dash-logo">
-                        <span className="dash-logo-icon">🎵</span>
-                        <span className="dash-logo-text">Debar</span>
+                        <LogoSVG className="w-8 h-8" />
+                    </div>
+
+                    <div className="dash-nav-links">
+                        <a href="#playlist" onClick={(e) => {
+                            e.preventDefault();
+                            setProfileModalTab('playlist');
+                            setShowProfileModal(true);
+                        }}>Playlist</a>
+                        <a href="#setting" onClick={(e) => {
+                            e.preventDefault();
+                            setProfileModalTab('profile');
+                            setShowProfileModal(true);
+                        }}>Setting</a>
+                        <a href="#help">Help</a>
                     </div>
 
                     <div className="dash-profile-area">
@@ -181,10 +212,6 @@ export default function DashboardClient({ session }: Props) {
                                 alt={session.user.name}
                                 className="dash-avatar"
                             />
-                            <span className="dash-username">{session.user.name}</span>
-                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                                <path d="M3 5L6 8L9 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
                         </button>
 
                         {showProfile && (
@@ -192,10 +219,24 @@ export default function DashboardClient({ session }: Props) {
                                 <div className="dash-dropdown-info">
                                     <img src={session.user.image || undefined} alt="" className="dash-dropdown-avatar" />
                                     <div>
-                                        <p className="dash-dropdown-name">{session.user.name}</p>
+                                        <p className="dash-dropdown-name">{currentName}</p>
                                         <p className="dash-dropdown-email">{session.user.email}</p>
                                     </div>
                                 </div>
+                                <div className="dash-dropdown-divider" />
+                                <button
+                                    className="dash-dropdown-item"
+                                    onClick={() => {
+                                        setProfileModalTab('profile');
+                                        setShowProfileModal(true);
+                                        setShowProfile(false);
+                                    }}
+                                >
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--accent-teal)' }}>
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+                                    </svg>
+                                    Edit Profil & Playlist
+                                </button>
                                 <div className="dash-dropdown-divider" />
                                 <button
                                     className="dash-dropdown-item"
@@ -218,56 +259,87 @@ export default function DashboardClient({ session }: Props) {
                 <section className="dash-content">
                     <div className="dash-content-header">
                         <h2 className="dash-section-title">Room Tersedia</h2>
-                        <div className="dash-content-actions">
-                            <button
-                                className="dash-btn-join"
-                                onClick={() => { setShowJoinModal(true); setJoinCode(''); setJoinError('') }}
-                            >
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><polyline points="10 17 15 12 10 7" /><line x1="15" y1="12" x2="3" y2="12" />
+                        <div className="dash-search-container">
+                            <div className="dash-search-wrapper">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
                                 </svg>
-                                Join Room
+                                <input
+                                    type="text"
+                                    className="dash-search-input"
+                                    placeholder="Cari room atau genre..."
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                />
+                            </div>
+                            <button className="dash-filter-btn" title="Filter">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                                </svg>
                             </button>
-                            {isGuest ? (
+                            {rooms.length > 0 && (
                                 <button
-                                    className="dash-btn-create"
-                                    style={{ opacity: 0.5, cursor: 'not-allowed' }}
-                                    title="Tamu tidak bisa membuat room"
-                                >
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                        <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-                                    </svg>
-                                    Buat Room
-                                </button>
-                            ) : (
-                                <button
-                                    className="dash-btn-create"
+                                    className="dash-filter-btn"
+                                    title="Buat Room"
                                     onClick={() => { setShowCreateModal(true); setRoomName(''); setRoomPassword(''); setIsPublic(true) }}
-                                    disabled={loading}
+                                    disabled={loading || isGuest}
+                                    style={{ backgroundColor: 'var(--accent-mint)', borderColor: 'var(--accent-mint)', color: '#1a423f' }}
                                 >
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                                         <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
                                     </svg>
-                                    Buat Room
                                 </button>
                             )}
                         </div>
                     </div>
 
-                    {/* Room Table */}
-                    <div className="dash-room-table-wrap">
-                        {loadingRooms ? (
-                            <div className="dash-loading">
-                                <div className="dash-spinner" />
-                                <p>Memuat daftar room...</p>
+                    {/* Room Table or Empty State Card */}
+                    {loadingRooms ? (
+                        <div className="dash-loading">
+                            <div className="dash-spinner" />
+                            <p>Memuat daftar room...</p>
+                        </div>
+                    ) : filteredRooms.length === 0 ? (
+                        <div className="dash-hero-card">
+                            <div className="dash-hero-badge-circle">
+                                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+                                    <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+                                </svg>
                             </div>
-                        ) : rooms.length === 0 ? (
-                            <div className="dash-empty">
-                                <span className="dash-empty-icon">🎧</span>
-                                <h3>Belum ada Room</h3>
-                                <p>Buat room pertamamu dan mulai dengarkan musik bersama!</p>
+                            <h3>Belum ada Room</h3>
+                            <p>Sepertinya saat ini belum ada room musik yang aktif. Mengapa tidak menjadi yang pertama memulai keseruan?</p>
+                            <div className="dash-hero-actions">
+                                <button
+                                    className="btn-hero-join"
+                                    onClick={() => { setShowJoinModal(true); setJoinCode(''); setJoinError('') }}
+                                >
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: 'rotate(180deg)' }}>
+                                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
+                                    </svg>
+                                    Join Room
+                                </button>
+                                <button
+                                    className="btn-hero-create"
+                                    onClick={() => {
+                                        if (isGuest) {
+                                            alert('Tamu tidak bisa membuat room');
+                                        } else {
+                                            setShowCreateModal(true); setRoomName(''); setRoomPassword(''); setIsPublic(true);
+                                        }
+                                    }}
+                                    disabled={loading}
+                                    style={isGuest ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
+                                >
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                        <circle cx="12" cy="12" r="10" /><line x1="8" y1="12" x2="16" y2="12" /><line x1="12" y1="8" x2="12" y2="16" />
+                                    </svg>
+                                    Buat Room
+                                </button>
                             </div>
-                        ) : (
+                        </div>
+                    ) : (
+                        <div className="dash-room-table-wrap">
                             <table className="dash-room-table">
                                 <thead>
                                     <tr>
@@ -280,7 +352,7 @@ export default function DashboardClient({ session }: Props) {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {rooms.map((room) => (
+                                    {filteredRooms.map((room) => (
                                         <tr key={room.id} className="dash-room-row">
                                             <td>
                                                 <div className="dash-room-info">
@@ -300,7 +372,7 @@ export default function DashboardClient({ session }: Props) {
                                                 <span className="dash-now-playing">
                                                     {room.now_playing_title ? (
                                                         <>
-                                                            {room.is_playing && <span className="dash-playing-dot" />}
+                                                            {room.is_playing && <div className="dash-playing-dot" />}
                                                             {room.now_playing_title}
                                                         </>
                                                     ) : (
@@ -328,20 +400,58 @@ export default function DashboardClient({ session }: Props) {
                                     ))}
                                 </tbody>
                             </table>
-                        )}
+                        </div>
+                    )}
+
+                    {/* Bottom Features Cards */}
+                    <div className="dash-bottom-cards">
+                        <div className="dash-mini-card">
+                            <div className="dash-mini-icon-box">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                                </svg>
+                            </div>
+                            <div className="dash-mini-info">
+                                <h4>Quick Start</h4>
+                                <p>Mulai sesi jam instan dengan playlist rekomendasi AI berdasarkan mood Anda.</p>
+                            </div>
+                        </div>
+                        <div className="dash-mini-card">
+                            <div className="dash-mini-icon-box">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                </svg>
+                            </div>
+                            <div className="dash-mini-info">
+                                <h4>Community Rooms</h4>
+                                <p>Temukan komunitas baru dan diskusikan album terbaru bersama para ahli.</p>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
                 {/* RIGHT COLUMN — Friend list */}
                 <aside className="dash-sidebar">
                     <div className="dash-sidebar-card">
-                        <h3 className="dash-sidebar-title">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                            </svg>
-                            Daftar Teman
-                        </h3>
+                        <h3 className="dash-sidebar-title">Daftar Teman</h3>
                         <FriendSystem userId={session.user.id} />
+
+                        <div className="dash-sidebar-share-box">
+                            <p>Bagikan room ke temanmu!</p>
+                            <button
+                                className="btn-sidebar-share"
+                                onClick={() => {
+                                    navigator.clipboard.writeText(window.location.origin);
+                                    alert('Link aplikasi disalin ke clipboard!');
+                                }}
+                            >
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                    <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                                </svg>
+                                Undang Teman
+                            </button>
+                        </div>
                     </div>
                 </aside>
             </main>
@@ -380,7 +490,7 @@ export default function DashboardClient({ session }: Props) {
                                 maxLength={50}
                             />
                             <p className="dash-modal-hint">Jika diisi, tamu harus memasukkan password untuk masuk ke room ini.</p>
-                            
+
                             <label className="dash-modal-label" style={{ marginTop: '16px' }}>Visibilitas Room</label>
                             <div className="room-visibility-toggle">
                                 <button
@@ -396,7 +506,7 @@ export default function DashboardClient({ session }: Props) {
                                 </button>
                                 <button
                                     type="button"
-                                    className={`visibility-option ${!isPublic ? 'visibility-active visibility-private' : ''}`}
+                                    className={`visibility-option ${!isPublic ? 'visibility-active' : ''}`}
                                     onClick={() => setIsPublic(false)}
                                 >
                                     <span className="visibility-icon">🔒</span>
@@ -406,67 +516,6 @@ export default function DashboardClient({ session }: Props) {
                                     </div>
                                 </button>
                             </div>
-                            <style>{`
-                                .room-visibility-toggle {
-                                    display: flex;
-                                    gap: 10px;
-                                    margin-top: 8px;
-                                    margin-bottom: 4px;
-                                }
-                                .visibility-option {
-                                    flex: 1;
-                                    display: flex;
-                                    align-items: center;
-                                    gap: 10px;
-                                    padding: 12px 14px;
-                                    background: rgba(255,255,255,0.03);
-                                    border: 1.5px solid rgba(255,255,255,0.07);
-                                    border-radius: 12px;
-                                    cursor: pointer;
-                                    transition: all 0.2s ease;
-                                    text-align: left;
-                                    font-family: inherit;
-                                }
-                                .visibility-option:hover {
-                                    background: rgba(255,255,255,0.06);
-                                    border-color: rgba(255,255,255,0.12);
-                                }
-                                .visibility-active {
-                                    background: rgba(86,130,177,0.12) !important;
-                                    border-color: #5682B1 !important;
-                                    box-shadow: 0 0 0 1px rgba(86,130,177,0.2);
-                                }
-                                .visibility-private.visibility-active {
-                                    background: rgba(239,68,68,0.1) !important;
-                                    border-color: #ef4444 !important;
-                                    box-shadow: 0 0 0 1px rgba(239,68,68,0.2);
-                                }
-                                .visibility-icon {
-                                    font-size: 20px;
-                                    line-height: 1;
-                                    flex-shrink: 0;
-                                }
-                                .visibility-text {
-                                    display: flex;
-                                    flex-direction: column;
-                                    gap: 2px;
-                                }
-                                .visibility-title {
-                                    font-size: 13px;
-                                    font-weight: 700;
-                                    color: #ddd;
-                                    line-height: 1;
-                                }
-                                .visibility-desc {
-                                    font-size: 11px;
-                                    color: #666;
-                                    line-height: 1;
-                                }
-                                .visibility-active .visibility-title { color: #7DA8D4; }
-                                .visibility-private.visibility-active .visibility-title { color: #f87171; }
-                                .visibility-active .visibility-desc { color: #5682B1; }
-                                .visibility-private.visibility-active .visibility-desc { color: #ef4444; }
-                            `}</style>
                         </div>
                         <div className="dash-modal-footer">
                             <button className="dash-modal-cancel" onClick={() => setShowCreateModal(false)}>
@@ -480,7 +529,7 @@ export default function DashboardClient({ session }: Props) {
                                 {loading ? (
                                     <><span className="dash-spinner-sm" /> Membuat...</>
                                 ) : (
-                                    <>🎵 Buat Room</>
+                                    <>Buat Room</>
                                 )}
                             </button>
                         </div>
@@ -571,12 +620,22 @@ export default function DashboardClient({ session }: Props) {
                                 {loading ? (
                                     <><span className="dash-spinner-sm" /> Mencari...</>
                                 ) : (
-                                    <>🔗 Gabung</>
+                                    <>Gabung</>
                                 )}
                             </button>
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* ===== MODAL: EDIT PROFIL & PLAYLIST ===== */}
+            {showProfileModal && (
+                <ProfileModal
+                    session={session}
+                    onClose={() => setShowProfileModal(false)}
+                    onNameUpdated={(name) => setCurrentName(name)}
+                    initialTab={profileModalTab}
+                />
             )}
         </div>
     )

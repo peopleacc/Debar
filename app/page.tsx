@@ -1,194 +1,96 @@
 import Link from "next/link";
+import LogoSVG from "@/app/components/LogoSVG";
 
 export default function Home() {
   return (
     <div className="landing-page">
       {/* ===== NAVBAR ===== */}
       <nav className="landing-nav">
-        <div className="logo">
-          <span className="icon">🎵</span>
-          <span>Debar</span>
-        </div>
+        <Link href="/" className="logo-link">
+          <LogoSVG className="w-8 h-8 logo-icon" />
+        </Link>
         <div className="nav-links">
-          <a href="#features">Fitur</a>
-          <a href="#how-it-works">Cara Kerja</a>
-          <Link href="/login" className="btn-login-nav">
-            Masuk
-          </Link>
+          <a href="#discover">DISCOVER</a>
+          <a href="#rooms">ROOMS</a>
+          <a href="#about">ABOUT</a>
         </div>
       </nav>
 
-      {/* ===== HERO SECTION ===== */}
-      <section className="hero-section">
-        {/* Background Orbs */}
-        <div className="hero-bg-orb orb-1" />
-        <div className="hero-bg-orb orb-2" />
-        <div className="hero-bg-orb orb-3" />
-
-        <div className="hero-badge">
-          <span>🎧</span>
-          <span>Gratis untuk semua orang</span>
-        </div>
-
-        <h1 className="hero-title">
-          Dengarkan Musik{" "}
-          <span className="gradient-text">Bersama Teman</span>
-        </h1>
-
-        <p className="hero-subtitle">
-          Buat room, undang teman, pilih lagu — dan nikmati pengalaman
-          mendengarkan musik secara real-time bersama-sama. Tanpa perlu akun
-          Spotify Premium.
-        </p>
-
-        <div className="hero-buttons">
-          <Link href="/login" className="btn-primary">
-            🎶 Mulai Dengarkan
-          </Link>
-          <a href="#features" className="btn-secondary">
-            Pelajari Lebih Lanjut
-          </a>
-        </div>
-
-        {/* Equalizer Animation */}
-        <div className="equalizer">
-          <div className="bar" />
-          <div className="bar" />
-          <div className="bar" />
-          <div className="bar" />
-          <div className="bar" />
-        </div>
-      </section>
-
-      {/* ===== FEATURES SECTION ===== */}
-      <section className="features-section" id="features">
-        <p className="section-label">Fitur Unggulan</p>
-        <h2 className="section-title">
-          Semua yang kamu butuhkan untuk party musik virtual
-        </h2>
-
-        <div className="features-grid">
-          <div className="feature-card">
-            <div className="icon-wrapper green">🔍</div>
-            <h3>Cari Lagu Langsung</h3>
-            <p>
-              Ketik judul lagu di search bar dan langsung temukan jutaan lagu
-              dari YouTube. Tambahkan ke antrean dengan satu klik.
-            </p>
+      {/* ===== MAIN CONTENT ===== */}
+      <main className="landing-content">
+        {/* HERO CARD */}
+        <section className="hero-card">
+          <div className="brand-wrapper">
+            <LogoSVG className="w-12 h-12 text-[#2fd69e]" />
+            <span className="brand-text">ebar</span>
           </div>
 
-          <div className="feature-card">
-            <div className="icon-wrapper purple">🔗</div>
-            <h3>Import Playlist Spotify</h3>
-            <p>
-              Punya playlist Spotify favorit? Cukup paste link-nya dan semua
-              lagunya otomatis masuk ke antrean room kamu.
-            </p>
-          </div>
-
-          <div className="feature-card">
-            <div className="icon-wrapper pink">🎧</div>
-            <h3>Sinkron Real-time</h3>
-            <p>
-              Semua orang di room mendengar lagu yang sama di detik yang sama.
-              Powered by WebSocket untuk pengalaman tanpa jeda.
-            </p>
-          </div>
-
-          <div className="feature-card">
-            <div className="icon-wrapper green">💬</div>
-            <h3>Live Chat</h3>
-            <p>
-              Ngobrol bareng teman sambil dengerin lagu favorit. Diskusi,
-              request lagu, atau sekadar vibing bersama.
-            </p>
-          </div>
-
-          <div className="feature-card">
-            <div className="icon-wrapper purple">🎤</div>
-            <h3>Mode Karaoke</h3>
-            <p>
-              Nyanyikan lagu favorit bersama teman-temanmu dengan lirik yang
-              tampil di layar secara sinkron.
-            </p>
-          </div>
-
-          <div className="feature-card">
-            <div className="icon-wrapper pink">🏆</div>
-            <h3>Tebak Lagu</h3>
-            <p>
-              Mainkan minigame tebak lagu bareng teman! Dengarkan potongan lagu
-              dan tebak judulnya secepat mungkin.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ===== HOW IT WORKS ===== */}
-      <section className="how-section" id="how-it-works">
-        <p className="section-label">Cara Kerja</p>
-        <h2 className="section-title">Mulai dalam 3 langkah mudah</h2>
-
-        <div className="steps-container">
-          <div className="step-item">
-            <div className="step-number">1</div>
-            <div className="step-content">
-              <h4>Masuk & Buat Room</h4>
-              <p>
-                Login dengan akun Google kamu, lalu klik &ldquo;Buat Room
-                Baru&rdquo;. Kamu akan mendapatkan kode unik 6 digit untuk
-                dibagikan ke teman-temanmu.
-              </p>
-            </div>
-          </div>
-
-          <div className="step-item">
-            <div className="step-number">2</div>
-            <div className="step-content">
-              <h4>Undang Teman & Pilih Lagu</h4>
-              <p>
-                Bagikan kode room ke teman. Cari lagu dari YouTube atau paste
-                link playlist Spotify, dan susun antrean lagu bersama.
-              </p>
-            </div>
-          </div>
-
-          <div className="step-item">
-            <div className="step-number">3</div>
-            <div className="step-content">
-              <h4>Nikmati Bersama!</h4>
-              <p>
-                Tekan play — semua orang di room akan mendengar lagu yang sama
-                secara sinkron. Chat, karaoke, atau mainkan tebak lagu!
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ===== CTA SECTION ===== */}
-      <section className="cta-section">
-        <div className="cta-box">
-          <h2>Siap untuk party musik virtual? 🎉</h2>
-          <p>
-            Bergabunglah dengan ribuan pengguna yang sudah menikmati pengalaman
-            mendengarkan musik bersama. Gratis, tanpa batas.
+          <p className="tagline">
+            buat room <span className="highlight">denger bareng</span> musik sama teman
           </p>
-          <Link href="/login" className="btn-primary">
-            🎶 Mulai Sekarang — Gratis!
-          </Link>
-        </div>
-      </section>
 
-      {/* ===== FOOTER ===== */}
-      <footer className="landing-footer">
-        <span>© 2026 Debar — Denger Bareng. All rights reserved.</span>
-        <div className="footer-links">
-          <a href="#">Tentang</a>
-          <a href="#">Privasi</a>
-          <a href="#">Kontak</a>
-        </div>
-      </footer>
+          {/* Equalizer Visualizer */}
+          <div className="visualizer-container">
+            <div className="equalizer-bars">
+              <div className="equalizer-bar" />
+              <div className="equalizer-bar" />
+              <div className="equalizer-bar" />
+              <div className="equalizer-bar" />
+              <div className="equalizer-bar" />
+              <div className="equalizer-bar" />
+              <div className="equalizer-bar" />
+              <div className="equalizer-bar" />
+            </div>
+            <div className="visualizer-line" />
+          </div>
+
+          {/* Button */}
+          <Link href="/login" className="btn-make-room">
+            <svg width="10" height="12" viewBox="0 0 10 12" xmlns="http://www.w3.org/2000/svg">
+              <path d="M1 11V1L9 6L1 11Z" />
+            </svg>
+            MAKE ROOM
+          </Link>
+        </section>
+
+        {/* FEATURES GRID */}
+        <section className="features-grid-landing">
+          <div className="feature-card-landing">
+            <div className="icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+            <h3>Denger Bareng</h3>
+            <p>Nikmati musik favorit bersama teman secara real-time dari mana saja.</p>
+          </div>
+
+          <div className="feature-card-landing">
+            <div className="icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
+                <path d="M9 18V5l12-2v13" />
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="18" cy="16" r="3" />
+              </svg>
+            </div>
+            <h3>Ruang Musik</h3>
+            <p>Buat atau gabung ke ruang musik dengan berbagai genre dan suasana.</p>
+          </div>
+
+          <div className="feature-card-landing">
+            <div className="icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" xmlns="http://www.w3.org/2000/svg">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </div>
+            <h3>Interaksi Live</h3>
+            <p>Kirim pesan dan ekspresikan perasaanmu saat mendengarkan musik bersama.</p>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }

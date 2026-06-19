@@ -61,7 +61,13 @@ export async function POST(req: Request) {
             status: 'PLAYING',
         }))
 
-        await supabaseAdmin.from('room_queue').insert(queueRows)
+        const { error: insertErr } = await supabaseAdmin.from('room_queue').insert(queueRows)
+        
+        if (insertErr) {
+            console.error('room_queue insert error:', insertErr)
+            // Rollback status FINISHED? (Idealnya pakai transaction, tapi supabase rpc lebih ribet. Kita kembalikan error saja)
+            return NextResponse.json({ error: 'Gagal memasukkan lagu ke playlist play: ' + insertErr.message }, { status: 500 })
+        }
 
         // 4. Buat array video IDs untuk loadPlaylist
         const videoIds = nextTracks.map((t) => t.youtube_video_id)

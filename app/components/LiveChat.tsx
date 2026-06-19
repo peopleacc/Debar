@@ -6,6 +6,17 @@ type Props = {
     roomId: string
     userId: string
     userName: string
+    isHost?: boolean
+}
+
+type PlaylistRequest = {
+    requestId: string
+    coHostId: string
+    coHostName: string
+    folderName: string
+    folderId: string
+    tracks: { youtube_video_id: string; title: string; artist: string; cover_url: string }[]
+    status?: 'pending' | 'accepted' | 'rejected'
 }
 
 type ChatMessage = {
@@ -16,8 +27,9 @@ type ChatMessage = {
     created_at: string
 }
 
-export default function LiveChat({ roomId, userId, userName }: Props) {
+export default function LiveChat({ roomId, userId, userName, isHost = false }: Props) {
     const [messages, setMessages] = useState<ChatMessage[]>([])
+    const [playlistRequests, setPlaylistRequests] = useState<PlaylistRequest[]>([])
     const [input, setInput] = useState('')
     const [sending, setSending] = useState(false)
     const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -62,13 +74,28 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
             })
             .subscribe()
 
-        return () => { supabase.removeChannel(channel) }
+        // Subscribe ke playlist request (dari co-host)
+        const notifyChannel = supabase
+            .channel(`next-playlist-notify:${roomId}`) // Harus sama persis dengan channel di NextPlaylist
+            .on('broadcast', { event: 'playlist_request' }, (payload) => {
+                const req = payload.payload as PlaylistRequest
+                setPlaylistRequests(prev => {
+                    if (prev.some(p => p.requestId === req.requestId)) return prev
+                    return [...prev, { ...req, status: 'pending' }]
+                })
+            })
+            .subscribe()
+
+        return () => {
+            supabase.removeChannel(channel)
+            supabase.removeChannel(notifyChannel)
+        }
     }, [roomId])
 
     // Auto-scroll ke pesan terbaru
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-    }, [messages])
+    }, [messages, playlistRequests])
 
     async function handleSend() {
         if (!input.trim() || sending) return
@@ -103,6 +130,36 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
         return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
     }
 
+    async function handleAcceptRequest(req: PlaylistRequest) {
+        if (!isHost) return
+        setPlaylistRequests(prev => prev.map(p => p.requestId === req.requestId ? { ...p, status: 'accepted' } : p))
+        try {
+            await fetch('/api/next-playlist', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    roomId,
+                    tracks: req.tracks,
+                    addedBy: userId || 'host', // pakai userId host
+                }),
+            })
+            // Broadcast ke semua user bahwa ada lagu baru
+            supabase.channel(`next-playlist-notify:${roomId}`).send({
+                type: 'broadcast',
+                event: 'next_playlist_updated',
+                payload: {}
+            })
+        } catch (err) {
+            console.error('Failed to accept request', err)
+            setPlaylistRequests(prev => prev.map(p => p.requestId === req.requestId ? { ...p, status: 'pending' } : p))
+        }
+    }
+
+    function handleRejectRequest(requestId: string) {
+        if (!isHost) return
+        setPlaylistRequests(prev => prev.map(p => p.requestId === requestId ? { ...p, status: 'rejected' } : p))
+    }
+
     return (
         <div className="live-chat">
             <h3 className="live-chat-title">
@@ -113,11 +170,16 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
             </h3>
 
             <div className="live-chat-messages">
-                {messages.length === 0 && (
+                {messages.length === 0 && playlistRequests.length === 0 && (
                     <div className="live-chat-empty">
-                        <p>💬 Belum ada pesan. Mulai ngobrol!</p>
+                        <p>Belum ada pesan. Mulai ngobrol!</p>
                     </div>
                 )}
+
+                {/* Gabungkan dan urutkan kalau mau, tapi karena ini list sederhana kita render berurutan saja: pesan lalu requests di bawahnya (atau requests di sela-sela)
+                    Cara termudah: Tampilkan messages, lalu playlistRequests di bagian bawah sebelum input
+                */}
+
                 {messages.map((m) => (
                     <div
                         key={m.id}
@@ -130,6 +192,36 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
                         <p className="live-chat-msg-text">{m.message}</p>
                     </div>
                 ))}
+
+                {/* Render Playlist Requests */}
+                {playlistRequests.map((req) => (
+                    <div key={req.requestId} className="live-chat-request">
+                        <div className="live-chat-msg-header">
+                            <span className="live-chat-msg-name" style={{ color: '#e0a030' }}>
+                                ⭐ {req.coHostName} (Co-Host)
+                            </span>
+                            <span className="live-chat-msg-time">Request Playlist</span>
+                        </div>
+                        <p className="live-chat-msg-text">
+                            Ingin menambahkan <strong>{req.tracks.length > 1 ? `Playlist "${req.folderName}" (${req.tracks.length} lagu)` : `lagu "${req.tracks[0].title}"`}</strong> ke Next Playlist.
+                        </p>
+                        {req.status === 'pending' ? (
+                            isHost ? (
+                                <div className="live-chat-request-actions">
+                                    <button className="req-btn accept" onClick={() => handleAcceptRequest(req)}>✓ Accept</button>
+                                    <button className="req-btn reject" onClick={() => handleRejectRequest(req.requestId)}>✗ Tolak</button>
+                                </div>
+                            ) : (
+                                <div className="live-chat-request-status pending">Menunggu persetujuan Host...</div>
+                            )
+                        ) : req.status === 'accepted' ? (
+                            <div className="live-chat-request-status accepted">✓ Diterima</div>
+                        ) : (
+                            <div className="live-chat-request-status rejected">✗ Ditolak</div>
+                        )}
+                    </div>
+                ))}
+
                 <div ref={messagesEndRef} />
             </div>
 
@@ -172,16 +264,16 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
                     gap: 8px;
                     font-size: 13px;
                     font-weight: 700;
-                    color: #888;
+                    color: var(--text-white, #ffffff);
                     text-transform: uppercase;
                     letter-spacing: 0.8px;
                     margin-bottom: 12px;
                     padding-bottom: 10px;
-                    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+                    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
                     flex-shrink: 0;
                 }
                 .live-chat-title svg {
-                    color: #5682B1;
+                    color: var(--accent-mint, #2fd69e);
                 }
                 .live-chat-messages {
                     flex: 1;
@@ -196,7 +288,7 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
                     width: 3px;
                 }
                 .live-chat-messages::-webkit-scrollbar-thumb {
-                    background: rgba(86, 130, 177, 0.15);
+                    background: rgba(255, 255, 255, 0.15);
                     border-radius: 3px;
                 }
                 .live-chat-empty {
@@ -204,22 +296,22 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
                     align-items: center;
                     justify-content: center;
                     height: 100%;
-                    color: #444;
+                    color: var(--text-muted-mint, #92c1bf);
                     font-size: 13px;
                 }
                 .live-chat-msg {
                     padding: 8px 12px;
-                    background: rgba(255, 255, 255, 0.03);
+                    background: rgba(255, 255, 255, 0.06);
                     border-radius: 10px;
-                    border: 1px solid rgba(255, 255, 255, 0.03);
+                    border: 1px solid rgba(255, 255, 255, 0.04);
                     transition: background 0.15s;
                 }
                 .live-chat-msg:hover {
-                    background: rgba(255, 255, 255, 0.05);
+                    background: rgba(255, 255, 255, 0.1);
                 }
                 .live-chat-msg.own {
-                    background: rgba(86, 130, 177, 0.08);
-                    border-color: rgba(86, 130, 177, 0.1);
+                    background: rgba(47, 214, 158, 0.08);
+                    border-color: rgba(47, 214, 158, 0.15);
                 }
                 .live-chat-msg-header {
                     display: flex;
@@ -230,18 +322,18 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
                 .live-chat-msg-name {
                     font-size: 12px;
                     font-weight: 700;
-                    color: #5682B1;
+                    color: var(--accent-mint, #2fd69e);
                 }
                 .live-chat-msg.own .live-chat-msg-name {
-                    color: #7DA8D4;
+                    color: var(--text-white, #ffffff);
                 }
                 .live-chat-msg-time {
                     font-size: 10px;
-                    color: #555;
+                    color: rgba(255, 255, 255, 0.4);
                 }
                 .live-chat-msg-text {
                     font-size: 13px;
-                    color: #ddd;
+                    color: var(--text-white, #ffffff);
                     line-height: 1.5;
                     word-break: break-word;
                 }
@@ -253,20 +345,20 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
                 .live-chat-input {
                     flex: 1;
                     padding: 10px 14px;
-                    background: #111;
-                    border: 1.5px solid rgba(86, 130, 177, 0.12);
+                    background: var(--bg-input-dark, #275553);
+                    border: 1.5px solid transparent;
                     border-radius: 10px;
-                    color: #fff;
+                    color: var(--text-white, #ffffff);
                     font-size: 13px;
                     font-family: inherit;
                     outline: none;
                     transition: border-color 0.3s;
                 }
                 .live-chat-input:focus {
-                    border-color: #5682B1;
+                    border-color: rgba(255, 255, 255, 0.15);
                 }
                 .live-chat-input::placeholder {
-                    color: #555;
+                    color: var(--text-muted-mint, #92c1bf);
                 }
                 .live-chat-send {
                     display: flex;
@@ -274,20 +366,20 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
                     justify-content: center;
                     width: 38px;
                     height: 38px;
-                    background: linear-gradient(135deg, #5682B1, #4A72A0);
+                    background: var(--accent-mint, #2fd69e);
                     border: none;
                     border-radius: 10px;
-                    color: #fff;
+                    color: #1a423f;
                     cursor: pointer;
                     transition: all 0.2s;
                     flex-shrink: 0;
                 }
                 .live-chat-send:hover:not(:disabled) {
-                    background: linear-gradient(135deg, #6892C1, #5682B1);
+                    background: var(--accent-mint-hover, #34e2a8);
                     transform: scale(1.05);
                 }
                 .live-chat-send:disabled {
-                    opacity: 0.3;
+                    opacity: 0.35;
                     cursor: not-allowed;
                 }
                 .live-chat-guest-warning {
@@ -301,6 +393,30 @@ export default function LiveChat({ roomId, userId, userName }: Props) {
                     line-height: 1.5;
                     flex-shrink: 0;
                 }
+                
+                /* CSS untuk Request Card */
+                .live-chat-request {
+                    padding: 10px 12px;
+                    background: var(--bg-input-dark, #275553);
+                    border-radius: 10px;
+                    border: 1px solid rgba(255, 255, 255, 0.1);
+                    margin-bottom: 6px;
+                }
+                .live-chat-request-actions {
+                    display: flex; gap: 8px; margin-top: 10px;
+                }
+                .req-btn {
+                    padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: bold; cursor: pointer; border: none; flex: 1; transition: all 0.2s;
+                }
+                .req-btn.accept { background: var(--accent-mint, #2fd69e); color: #1a423f; }
+                .req-btn.accept:hover { background: var(--accent-mint-hover, #34e2a8); }
+                .req-btn.reject { background: rgba(248, 113, 113, 0.15); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.3); }
+                .req-btn.reject:hover { background: rgba(248, 113, 113, 0.25); }
+                .live-chat-request-status { font-size: 11px; margin-top: 8px; font-weight: bold; }
+                .live-chat-request-status.pending { color: var(--accent-mint, #2fd69e); opacity: 0.8; }
+                .live-chat-request-status.accepted { color: var(--accent-mint, #2fd69e); }
+                .live-chat-request-status.rejected { color: #f87171; }
+
             `}</style>
         </div>
     )

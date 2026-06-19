@@ -26,16 +26,25 @@ export default function QueueList({ roomId, isHost }: { roomId: string; isHost: 
     }
 
     useEffect(() => {
-        // Fetch playlist aktif (room_queue status PLAYING)
+        let abortController = new AbortController()
+
         const fetchActive = () => {
-            supabase
-                .from('room_queue')
-                .select('*')
-                .eq('room_id', roomId)
-                .eq('status', 'PLAYING')
-                .order('created_at')
-                .then(({ data }) => {
-                    if (data) setTracks(data)
+            abortController.abort() // Cancel previous request
+            abortController = new AbortController()
+
+            fetch(`/api/queue?roomId=${roomId}&status=PLAYING&_t=${Date.now()}`, { 
+                cache: 'no-store',
+                signal: abortController.signal
+            })
+                .then(res => {
+                    if (!res.ok) throw new Error('Network response was not ok')
+                    return res.json()
+                })
+                .then(data => {
+                    if (Array.isArray(data)) setTracks(data)
+                })
+                .catch(err => {
+                    if (err.name !== 'AbortError') console.error('Error fetching queue:', err)
                 })
         }
         fetchActive()
@@ -61,6 +70,7 @@ export default function QueueList({ roomId, isHost }: { roomId: string; isHost: 
             .subscribe()
 
         return () => {
+            abortController.abort()
             supabase.removeChannel(dbChannel)
             supabase.removeChannel(notifyChannel)
         }
@@ -121,54 +131,58 @@ export default function QueueList({ roomId, isHost }: { roomId: string; isHost: 
                 .plq { font-family: inherit; }
                 .plq-title {
                     display: flex; align-items: center; gap: 8px;
-                    font-size: 13px; font-weight: 700; color: #888;
+                    font-size: 13px; font-weight: 700; color: var(--text-white, #ffffff);
                     text-transform: uppercase; letter-spacing: 0.8px;
                     margin-bottom: 12px; padding-bottom: 10px;
-                    border-bottom: 1px solid rgba(255,255,255,0.04);
+                    border-bottom: 1px solid rgba(255,255,255,0.08);
                 }
-                .plq-title svg { color: #5682B1; }
+                .plq-title svg { color: var(--accent-mint, #2fd69e); }
                 .plq-count {
-                    background: rgba(86, 130, 177, 0.12); color: #5682B1;
+                    background: rgba(255, 255, 255, 0.15); color: var(--text-white, #ffffff);
                     padding: 2px 8px; border-radius: 100px;
                     font-size: 11px; font-weight: 700; margin-left: auto;
                 }
                 .plq-list {
                     list-style: none; padding: 0; margin: 0;
-                    display: flex; flex-direction: column; gap: 2px;
+                    display: flex; flex-direction: column; gap: 4px;
                 }
                 .plq-item {
                     display: flex; gap: 10px; align-items: center;
                     padding: 8px; border-radius: 8px;
                     transition: background 0.15s;
                 }
-                .plq-item:hover { background: rgba(86, 130, 177, 0.04); }
+                .plq-item:hover { background: rgba(255, 255, 255, 0.05); }
                 .plq-clickable { cursor: pointer; }
-                .plq-clickable:hover { background: rgba(86, 130, 177, 0.08); }
+                .plq-clickable:hover { background: rgba(255, 255, 255, 0.08); }
                 .plq-active {
-                    background: rgba(86, 130, 177, 0.08) !important;
-                    border-left: 3px solid #5682B1;
+                    background: rgba(47, 214, 158, 0.08) !important;
+                    border-left: 3px solid var(--accent-mint, #2fd69e);
                 }
                 .plq-num {
-                    font-size: 12px; font-weight: 700; color: #444;
+                    font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, 0.4);
                     min-width: 18px; text-align: center;
                 }
-                .plq-num-active { color: #5682B1; }
+                .plq-num-active { color: var(--accent-mint, #2fd69e); }
                 .plq-thumb {
                     width: 36px; height: 36px; border-radius: 6px;
                     object-fit: cover; flex-shrink: 0;
+                    border: 1px solid rgba(255, 255, 255, 0.1);
                 }
                 .plq-info { flex: 1; min-width: 0; }
                 .plq-item-title {
-                    font-size: 13px; font-weight: 600; color: #ddd;
+                    font-size: 13px; font-weight: 600; color: var(--text-white, #ffffff);
                     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
                 }
-                .plq-title-active { color: #5682B1 !important; }
-                .plq-item-artist { font-size: 11px; color: #666; margin-top: 1px; }
+                .plq-title-active { color: var(--accent-mint, #2fd69e) !important; }
+                .plq-item-artist { font-size: 11px; color: var(--text-muted-mint, #92c1bf); margin-top: 1px; }
                 .plq-empty {
                     display: flex; flex-direction: column; align-items: center;
-                    padding: 24px 16px; color: #444;
-                    font-size: 13px; text-align: center; gap: 4px;
+                    justify-content: center; padding: 32px 16px;
+                    border: 2px dashed rgba(255, 255, 255, 0.15); border-radius: 12px;
+                    color: var(--text-muted-mint, #92c1bf); text-align: center; gap: 8px;
+                    margin-top: 8px;
                 }
+                .plq-empty span { font-size: 24px; opacity: 0.7; }
             `}</style>
         </div>
     )

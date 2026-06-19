@@ -4,6 +4,7 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin'
 export async function GET(req: Request) {
     const { searchParams } = new URL(req.url)
     const roomId = searchParams.get('roomId')
+    const status = searchParams.get('status') || 'PENDING'
 
     if (!roomId) return NextResponse.json({ error: 'roomId required' }, { status: 400 })
 
@@ -11,8 +12,8 @@ export async function GET(req: Request) {
         .from('room_queue')
         .select('*')
         .eq('room_id', roomId)
-        .eq('status', 'PENDING')
-        .order('created_at')
+        .eq('status', status)
+        .order('id') // urutkan berdasarkan id agar sesuai urutan insert
 
     if (error) return NextResponse.json({ error }, { status: 500 })
     return NextResponse.json(data)

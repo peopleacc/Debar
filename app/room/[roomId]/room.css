@@ -1,14 +1,38 @@
 /* ===== Room Page Design ===== */
-/* Primary: #000000 | Accent: #5682B1 */
+:root {
+    --bg-room: #eff3f5;
+    --bg-panel: rgba(60, 130, 127, 0.85);
+    --bg-input-dark: #275553;
+    --accent-mint: #2fd69e;
+    --accent-mint-hover: #34e2a8;
+    --text-white: #ffffff;
+    --text-muted-mint: #92c1bf;
+    --border-light: #e2e8f0;
+    --text-dark: #1e3a38;
+}
 
 /* ===== Room Page Container ===== */
 .room-page {
     min-height: 100vh;
-    background: #000000;
-    color: #f0f0f0;
+    background: linear-gradient(160deg, #eef3f6 0%, #f8fafc 50%, #eff3f6 100%);
+    position: relative;
+    color: var(--text-dark);
     font-family: var(--font-inter, 'Inter', sans-serif);
     display: flex;
     flex-direction: column;
+    overflow-x: hidden;
+}
+
+.room-page::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(120deg, transparent 35%, rgba(255, 255, 255, 0.5) 35%, rgba(255, 255, 255, 0.5) 60%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
 }
 
 /* ===== Top Bar ===== */
@@ -18,13 +42,13 @@
     justify-content: space-between;
     padding: 0 24px;
     height: 60px;
-    background: rgba(0, 0, 0, 0.8);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border-bottom: 1px solid rgba(86, 130, 177, 0.1);
+    background: #ffffff;
+    border-bottom: 1px solid var(--border-light);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
     flex-shrink: 0;
     z-index: 50;
     gap: 16px;
+    position: relative;
 }
 
 .room-topbar-left {
@@ -41,18 +65,17 @@
     width: 36px;
     height: 36px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    color: #aaa;
+    background: #f1f5f9;
+    border: 1px solid var(--border-light);
+    color: var(--text-dark);
     text-decoration: none;
     transition: all 0.2s;
     flex-shrink: 0;
 }
 
 .room-back-btn:hover {
-    background: rgba(86, 130, 177, 0.1);
-    color: #5682B1;
-    border-color: rgba(86, 130, 177, 0.2);
+    background: #e2e8f0;
+    color: var(--text-dark);
 }
 
 .room-info {
@@ -65,7 +88,7 @@
 .room-title {
     font-size: 16px;
     font-weight: 700;
-    color: #fff;
+    color: var(--text-dark);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -73,53 +96,15 @@
 
 .room-code-badge {
     padding: 3px 10px;
-    background: rgba(86, 130, 177, 0.1);
-    border: 1px solid rgba(86, 130, 177, 0.2);
+    background: rgba(49, 112, 110, 0.08);
+    border: 1px solid rgba(49, 112, 110, 0.15);
     border-radius: 6px;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 2px;
-    color: #5682B1;
+    color: var(--bg-panel);
     font-family: monospace;
     flex-shrink: 0;
-}
-
-/* Mode Switcher */
-.room-mode-switcher {
-    display: flex;
-    gap: 4px;
-    padding: 4px;
-    background: rgba(255, 255, 255, 0.03);
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, 0.04);
-}
-
-.room-mode-btn {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    background: transparent;
-    border: none;
-    border-radius: 9px;
-    color: #777;
-    font-size: 13px;
-    font-weight: 600;
-    font-family: inherit;
-    cursor: pointer;
-    transition: all 0.25s;
-    white-space: nowrap;
-}
-
-.room-mode-btn:hover {
-    color: #bbb;
-    background: rgba(255, 255, 255, 0.04);
-}
-
-.room-mode-btn.active {
-    background: rgba(86, 130, 177, 0.15);
-    color: #5682B1;
-    box-shadow: 0 2px 8px rgba(86, 130, 177, 0.1);
 }
 
 .room-topbar-right {
@@ -131,84 +116,37 @@
 
 .room-role-badge {
     padding: 6px 14px;
-    background: rgba(86, 130, 177, 0.08);
-    border: 1px solid rgba(86, 130, 177, 0.12);
+    background: rgba(49, 112, 110, 0.06);
+    border: 1px solid rgba(49, 112, 110, 0.12);
     border-radius: 100px;
     font-size: 13px;
     font-weight: 600;
-    color: #7DA8D4;
+    color: var(--bg-panel);
 }
 
 .room-role-badge.host {
-    background: rgba(255, 193, 7, 0.08);
+    background: rgba(255, 193, 7, 0.1);
     border-color: rgba(255, 193, 7, 0.2);
-    color: #FFC107;
+    color: #b28602;
 }
 
 .room-role-badge.cohost {
     background: rgba(167, 105, 247, 0.1);
     border-color: rgba(167, 105, 247, 0.2);
-    color: #C084FC;
+    color: #9333ea;
 }
-
-/* Co-Host member list styles */
-.room-member-name {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.room-member-role-tag {
-    font-size: 12px;
-}
-
-.room-cohost-btn {
-    padding: 3px 8px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    border: 1px solid transparent;
-    transition: all 0.2s;
-    flex-shrink: 0;
-}
-
-.room-cohost-btn.promote {
-    background: rgba(167, 105, 247, 0.1);
-    border-color: rgba(167, 105, 247, 0.2);
-    color: #C084FC;
-}
-
-.room-cohost-btn.promote:hover {
-    background: rgba(167, 105, 247, 0.2);
-}
-
-.room-cohost-btn.demote {
-    background: rgba(255, 80, 80, 0.08);
-    border-color: rgba(255, 80, 80, 0.15);
-    color: #f87171;
-}
-
-.room-cohost-btn.demote:hover {
-    background: rgba(255, 80, 80, 0.15);
-}
-
-.room-cohost-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
 
 /* ===== Main 3-Column Layout ===== */
 .room-main {
     flex: 1;
     display: grid;
-    grid-template-columns: 280px 1fr 320px;
-    gap: 16px;
-    padding: 16px;
+    grid-template-columns: 300px 1fr 340px;
+    gap: 20px;
+    padding: 20px;
     min-height: 0;
     overflow: hidden;
+    position: relative;
+    z-index: 1;
 }
 
 /* Columns */
@@ -217,18 +155,22 @@
 .room-col-right {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
     min-height: 0;
     overflow: hidden;
 }
 
 /* ===== Panel Cards ===== */
 .room-panel {
-    background: #0a0a0a;
-    border: 1px solid rgba(86, 130, 177, 0.08);
-    border-radius: 14px;
-    padding: 16px;
+    background: var(--bg-panel);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: none;
+    border-radius: 12px;
+    padding: 20px;
     overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    color: var(--text-white);
 }
 
 .room-panel-grow {
@@ -239,7 +181,7 @@
 
 /* Scrollbar Styling */
 .room-panel-grow::-webkit-scrollbar {
-    width: 4px;
+    width: 5px;
 }
 
 .room-panel-grow::-webkit-scrollbar-track {
@@ -247,67 +189,31 @@
 }
 
 .room-panel-grow::-webkit-scrollbar-thumb {
-    background: rgba(86, 130, 177, 0.2);
+    background: rgba(255, 255, 255, 0.15);
     border-radius: 4px;
 }
 
 .room-panel-grow::-webkit-scrollbar-thumb:hover {
-    background: rgba(86, 130, 177, 0.4);
-}
-
-.room-panel-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    color: #888;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    margin-bottom: 14px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-}
-
-.room-panel-title svg {
-    color: #5682B1;
-    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.3);
 }
 
 /* ===== Now Playing Panel ===== */
 .room-now-playing-panel {
     text-align: center;
-}
-
-/* ===== Lyrics Panel ===== */
-.room-lyrics-panel {
     display: flex;
     flex-direction: column;
-}
-
-.room-lyrics-content {
-    flex: 1;
-    display: flex;
-    align-items: center;
     justify-content: center;
-    min-height: 100px;
-}
-
-.room-lyrics-placeholder {
-    color: #444;
-    font-size: 14px;
-    text-align: center;
-    line-height: 1.8;
+    align-items: center;
 }
 
 /* ===== Queue Panel ===== */
 .room-queue-panel {
-    max-height: 300px;
+    max-height: 280px;
     overflow-y: auto;
 }
 
 .room-queue-panel::-webkit-scrollbar {
-    width: 4px;
+    width: 5px;
 }
 
 .room-queue-panel::-webkit-scrollbar-track {
@@ -315,7 +221,7 @@
 }
 
 .room-queue-panel::-webkit-scrollbar-thumb {
-    background: rgba(86, 130, 177, 0.2);
+    background: rgba(255, 255, 255, 0.15);
     border-radius: 4px;
 }
 
@@ -325,26 +231,24 @@
     align-items: center;
     gap: 8px;
     width: 100%;
-    padding: 12px 16px;
-    background: #0a0a0a;
-    border: 1px solid rgba(86, 130, 177, 0.08);
-    border-radius: 14px;
-    color: #aaa;
+    padding: 16px 20px;
+    background: var(--bg-panel);
+    border: none;
+    border-radius: 12px;
+    color: var(--text-white);
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
     font-family: inherit;
     cursor: pointer;
     transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    text-align: left;
 }
 
 .room-members-toggle:hover {
-    background: rgba(86, 130, 177, 0.06);
-    color: #5682B1;
-    border-color: rgba(86, 130, 177, 0.15);
-}
-
-.room-members-toggle svg:first-child {
-    color: #5682B1;
+    background: #357370;
 }
 
 .room-chevron {
@@ -357,47 +261,85 @@
 }
 
 .room-members-list {
-    background: #0a0a0a;
-    border: 1px solid rgba(86, 130, 177, 0.08);
-    border-radius: 14px;
-    padding: 8px;
-    animation: room-slide-down 0.2s ease;
-}
-
-@keyframes room-slide-down {
-    from { opacity: 0; transform: translateY(-4px); }
-    to { opacity: 1; transform: translateY(0); }
+    background: var(--bg-panel);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: none;
+    border-radius: 12px;
+    padding: 8px 16px 16px;
+    margin-top: -8px;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
 }
 
 .room-member-item {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--bg-input-dark);
     border-radius: 8px;
     font-size: 13px;
-    color: #ccc;
-    transition: background 0.15s;
-}
-
-.room-member-item:hover {
-    background: rgba(86, 130, 177, 0.06);
+    color: var(--text-white);
+    margin-bottom: 6px;
+    font-weight: 600;
 }
 
 .room-member-dot {
     width: 8px;
     height: 8px;
-    background: #4CAF50;
+    background: var(--accent-mint);
     border-radius: 50%;
     flex-shrink: 0;
-    box-shadow: 0 0 6px rgba(76, 175, 80, 0.4);
+    box-shadow: 0 0 8px rgba(47, 214, 158, 0.6);
 }
 
-.room-members-empty {
-    padding: 12px;
+.room-member-name {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.room-member-role-tag {
     font-size: 12px;
-    color: #555;
-    text-align: center;
+}
+
+.room-cohost-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+
+.room-cohost-btn.promote {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+.room-cohost-btn.promote:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.room-cohost-btn.demote {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #fca5a5;
+}
+
+.room-cohost-btn.demote:hover {
+    background: rgba(239, 68, 68, 0.25);
+}
+
+.room-cohost-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
 }
 
 /* ===== Chat Panel ===== */
@@ -427,13 +369,13 @@
 .room-listener-msg h3 {
     font-size: 18px;
     font-weight: 700;
-    color: #5682B1;
+    color: var(--text-white);
     margin-bottom: 8px;
 }
 
 .room-listener-msg p {
-    font-size: 14px;
-    color: #666;
+    font-size: 13px;
+    color: var(--text-muted-mint);
     line-height: 1.6;
     max-width: 240px;
 }
@@ -441,7 +383,9 @@
 /* ===== Responsive ===== */
 @media (max-width: 1200px) {
     .room-main {
-        grid-template-columns: 240px 1fr 280px;
+        grid-template-columns: 260px 1fr 300px;
+        gap: 16px;
+        padding: 16px;
     }
 }
 
@@ -454,10 +398,6 @@
 
     .room-col-left {
         grid-column: 1 / -1;
-    }
-
-    .room-mode-switcher {
-        display: none;
     }
 }
 
@@ -475,10 +415,6 @@
 
     .room-col-left {
         grid-column: auto;
-    }
-
-    .room-mode-switcher {
-        display: none;
     }
 
     .room-role-badge {

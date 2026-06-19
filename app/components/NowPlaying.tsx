@@ -7,25 +7,48 @@ export default function NowPlaying() {
     if (!currentTrack) {
         return (
             <div className="np-empty">
-                <div className="np-empty-icon">🎵</div>
-                <p className="np-empty-text">Belum ada lagu yang diputar</p>
+                <div className="np-empty-box">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.8 }}>
+                        <path d="M9 18V5l12-2v13" />
+                        <circle cx="6" cy="18" r="3" />
+                        <circle cx="18" cy="16" r="3" />
+                    </svg>
+                </div>
+                <h2 className="np-empty-title">Belum ada lagu yang diputar</h2>
+                <p className="np-empty-subtitle">Antrean playlist kosong</p>
+
                 <style jsx>{`
                     .np-empty {
                         display: flex;
                         flex-direction: column;
                         align-items: center;
                         justify-content: center;
-                        padding: 40px 20px;
+                        padding: 32px 16px 20px;
                         text-align: center;
                     }
-                    .np-empty-icon {
-                        font-size: 40px;
-                        margin-bottom: 12px;
-                        opacity: 0.4;
+                    .np-empty-box {
+                        width: 180px;
+                        height: 180px;
+                        border-radius: 16px;
+                        background: #357370;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        color: rgba(255, 255, 255, 0.4);
+                        margin-bottom: 24px;
+                        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
                     }
-                    .np-empty-text {
-                        font-size: 14px;
-                        color: #555;
+                    .np-empty-title {
+                        font-size: 22px;
+                        font-weight: 700;
+                        color: #ffffff;
+                        margin-bottom: 6px;
+                        font-family: inherit;
+                    }
+                    .np-empty-subtitle {
+                        font-size: 13px;
+                        color: var(--text-muted-mint, #92c1bf);
+                        font-family: inherit;
                     }
                 `}</style>
             </div>
@@ -46,30 +69,28 @@ export default function NowPlaying() {
                     </div>
                 )}
             </div>
-            <div className="np-title">{currentTrack.title}</div>
+            <div className="np-title" title={currentTrack.title}>{currentTrack.title}</div>
             <div className="np-artist">{currentTrack.artist}</div>
-            <div className={`np-status ${isPlaying ? 'playing' : ''}`}>
-                {isPlaying ? '▶ Sedang diputar' : '⏸ Dijeda'}
-            </div>
 
             <style jsx>{`
                 .np {
                     display: flex;
                     flex-direction: column;
                     align-items: center;
-                    padding: 24px 16px 16px;
+                    padding: 32px 16px 20px;
                 }
                 .np-cover-wrap {
                     position: relative;
-                    margin-bottom: 16px;
+                    margin-bottom: 24px;
                 }
                 .np-cover {
                     width: 180px;
                     height: 180px;
-                    border-radius: 14px;
+                    border-radius: 16px;
                     object-fit: cover;
-                    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-                    border: 2px solid rgba(86, 130, 177, 0.15);
+                    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+                    border: none;
+                    background: #357370;
                 }
                 .np-eq {
                     position: absolute;
@@ -83,7 +104,7 @@ export default function NowPlaying() {
                 }
                 .np-eq-bar {
                     width: 3px;
-                    background: #5682B1;
+                    background: var(--accent-mint, #2fd69e);
                     border-radius: 2px;
                     animation: eq-dance 0.6s ease-in-out infinite;
                 }
@@ -96,31 +117,20 @@ export default function NowPlaying() {
                     50% { height: 18px; }
                 }
                 .np-title {
-                    font-size: 18px;
+                    font-size: 22px;
                     font-weight: 700;
-                    color: #fff;
+                    color: #ffffff;
                     text-align: center;
-                    margin-bottom: 4px;
+                    margin-bottom: 6px;
                     max-width: 100%;
                     overflow: hidden;
                     text-overflow: ellipsis;
                     white-space: nowrap;
                 }
                 .np-artist {
-                    font-size: 14px;
-                    color: #888;
-                    margin-bottom: 8px;
-                }
-                .np-status {
-                    font-size: 12px;
-                    padding: 4px 12px;
-                    border-radius: 100px;
-                    background: rgba(255, 255, 255, 0.05);
-                    color: #666;
-                }
-                .np-status.playing {
-                    background: rgba(86, 130, 177, 0.1);
-                    color: #5682B1;
+                    font-size: 13px;
+                    color: var(--text-muted-mint, #92c1bf);
+                    margin-bottom: 0px;
                 }
             `}</style>
         </div>

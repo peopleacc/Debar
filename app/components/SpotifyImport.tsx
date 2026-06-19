@@ -73,11 +73,11 @@ export default function SpotifyImport({ roomId, userId }: { roomId: string; user
                 }
                 .spotify-input {
                     flex: 1;
-                    min-width: 0; /* Prevents flex item from overflowing */
+                    min-width: 0;
                     box-sizing: border-box;
                     padding: 10px 14px;
-                    background: #111;
-                    border: 1.5px solid rgba(86, 130, 177, 0.12);
+                    background: var(--bg-input-dark, #275553);
+                    border: 1.5px solid rgba(255, 255, 255, 0.15);
                     border-radius: 10px;
                     color: #fff;
                     font-size: 13px;
@@ -86,26 +86,28 @@ export default function SpotifyImport({ roomId, userId }: { roomId: string; user
                     transition: border-color 0.3s;
                 }
                 .spotify-input:focus {
-                    border-color: #5682B1;
+                    border-color: var(--accent-mint, #2fd69e);
                 }
                 .spotify-input::placeholder {
-                    color: #555;
+                    color: var(--text-muted-mint, #92c1bf);
                 }
                 .spotify-btn {
-                    padding: 10px 16px;
-                    background: rgba(86, 130, 177, 0.12);
-                    border: 1px solid rgba(86, 130, 177, 0.2);
+                    padding: 10px 18px;
+                    background: var(--accent-mint, #2fd69e);
+                    border: none;
                     border-radius: 10px;
-                    color: #5682B1;
+                    color: #1a423f;
                     font-size: 13px;
-                    font-weight: 600;
+                    font-weight: 700;
                     font-family: inherit;
                     cursor: pointer;
                     transition: all 0.2s;
                     flex-shrink: 0;
                 }
                 .spotify-btn:hover:not(:disabled) {
-                    background: rgba(86, 130, 177, 0.2);
+                    background: var(--accent-mint-hover, #34e2a8);
+                    transform: translateY(-1px);
+                    box-shadow: 0 4px 12px rgba(47, 214, 158, 0.25);
                 }
                 .spotify-btn:disabled {
                     opacity: 0.4;
@@ -115,15 +117,15 @@ export default function SpotifyImport({ roomId, userId }: { roomId: string; user
                     display: inline-block;
                     width: 14px;
                     height: 14px;
-                    border: 2px solid rgba(86, 130, 177, 0.2);
-                    border-top-color: #5682B1;
+                    border: 2px solid rgba(26, 66, 63, 0.2);
+                    border-top-color: #1a423f;
                     border-radius: 50%;
                     animation: spin 0.7s linear infinite;
                 }
                 @keyframes spin { to { transform: rotate(360deg); } }
                 .spotify-status {
                     font-size: 12px;
-                    color: #888;
+                    color: var(--text-muted-mint, #92c1bf);
                     margin-top: 8px;
                     line-height: 1.5;
                 }

@@ -107,15 +107,15 @@ export default function SearchBar({ roomId, userId }: { roomId: string; userId: 
                 }
                 .search-input-row {
                     display: flex;
-                    gap: 8px;
+                    position: relative;
+                    align-items: center;
                 }
                 .search-input {
-                    flex: 1;
-                    min-width: 0;
+                    width: 100%;
                     box-sizing: border-box;
-                    padding: 10px 14px;
-                    background: #111;
-                    border: 1.5px solid rgba(86, 130, 177, 0.12);
+                    padding: 10px 40px 10px 14px;
+                    background: var(--bg-input-dark, #275553);
+                    border: 1.5px solid rgba(255, 255, 255, 0.15);
                     border-radius: 10px;
                     color: #fff;
                     font-size: 13px;
@@ -124,27 +124,27 @@ export default function SearchBar({ roomId, userId }: { roomId: string; userId: 
                     transition: border-color 0.3s;
                 }
                 .search-input:focus {
-                    border-color: #5682B1;
+                    border-color: var(--accent-mint, #2fd69e);
                 }
                 .search-input::placeholder {
-                    color: #555;
+                    color: var(--text-muted-mint, #92c1bf);
                 }
                 .search-btn {
+                    position: absolute;
+                    right: 8px;
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    width: 38px;
-                    height: 38px;
-                    background: rgba(86, 130, 177, 0.12);
-                    border: 1px solid rgba(86, 130, 177, 0.2);
-                    border-radius: 10px;
-                    color: #5682B1;
+                    width: 28px;
+                    height: 28px;
+                    background: transparent;
+                    border: none;
+                    color: var(--text-muted-mint, #92c1bf);
                     cursor: pointer;
                     transition: all 0.2s;
-                    flex-shrink: 0;
                 }
                 .search-btn:hover:not(:disabled) {
-                    background: rgba(86, 130, 177, 0.2);
+                    color: #ffffff;
                 }
                 .search-btn:disabled {
                     opacity: 0.4;
@@ -153,8 +153,8 @@ export default function SearchBar({ roomId, userId }: { roomId: string; userId: 
                     display: inline-block;
                     width: 14px;
                     height: 14px;
-                    border: 2px solid rgba(86, 130, 177, 0.2);
-                    border-top-color: #5682B1;
+                    border: 2px solid rgba(255, 255, 255, 0.2);
+                    border-top-color: var(--accent-mint, #2fd69e);
                     border-radius: 50%;
                     animation: spin 0.7s linear infinite;
                 }
@@ -177,7 +177,7 @@ export default function SearchBar({ roomId, userId }: { roomId: string; userId: 
                     cursor: default;
                 }
                 .search-result-item:hover {
-                    background: rgba(86, 130, 177, 0.05);
+                    background: rgba(255, 255, 255, 0.05);
                 }
                 .search-thumb {
                     width: 48px;
@@ -193,14 +193,14 @@ export default function SearchBar({ roomId, userId }: { roomId: string; userId: 
                 .search-track-title {
                     font-size: 13px;
                     font-weight: 600;
-                    color: #ddd;
+                    color: var(--text-white, #ffffff);
                     white-space: nowrap;
                     overflow: hidden;
                     text-overflow: ellipsis;
                 }
                 .search-track-meta {
                     font-size: 11px;
-                    color: #666;
+                    color: var(--text-muted-mint, #92c1bf);
                     margin-top: 2px;
                 }
                 .search-add-btn {
@@ -209,10 +209,10 @@ export default function SearchBar({ roomId, userId }: { roomId: string; userId: 
                     display: flex;
                     align-items: center;
                     justify-content: center;
-                    background: rgba(86, 130, 177, 0.1);
-                    border: 1px solid rgba(86, 130, 177, 0.2);
+                    background: rgba(255, 255, 255, 0.1);
+                    border: 1px solid rgba(255, 255, 255, 0.15);
                     border-radius: 8px;
-                    color: #5682B1;
+                    color: var(--text-white, #ffffff);
                     font-size: 16px;
                     font-weight: 700;
                     cursor: pointer;
@@ -220,8 +220,8 @@ export default function SearchBar({ roomId, userId }: { roomId: string; userId: 
                     flex-shrink: 0;
                 }
                 .search-add-btn:hover {
-                    background: rgba(86, 130, 177, 0.25);
-                    transform: scale(1.1);
+                    background: rgba(255, 255, 255, 0.2);
+                    transform: scale(1.05);
                 }
             `}</style>
         </div>
