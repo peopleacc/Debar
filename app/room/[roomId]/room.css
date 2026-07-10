@@ -1,7 +1,7 @@
 /* ===== Room Page Design ===== */
 :root {
     --bg-room: #eff3f5;
-    --bg-panel: rgba(60, 130, 127, 0.85);
+    --bg-panel: #31706e;
     --bg-input-dark: #275553;
     --accent-mint: #2fd69e;
     --accent-mint-hover: #34e2a8;
@@ -163,8 +163,6 @@
 /* ===== Panel Cards ===== */
 .room-panel {
     background: var(--bg-panel);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     border: none;
     border-radius: 12px;
     padding: 20px;
@@ -262,8 +260,6 @@
 
 .room-members-list {
     background: var(--bg-panel);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     border: none;
     border-radius: 12px;
     padding: 8px 16px 16px;
@@ -420,5 +416,293 @@
     .room-role-badge {
         font-size: 12px;
         padding: 4px 10px;
+    }
+}
+
+/* ===== Game Mode Styles ===== */
+.room-game-btn {
+    padding: 8px 16px;
+    font-size: 14px;
+    background-color: var(--accent-mint);
+    color: var(--text-dark);
+    border: none;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.room-game-btn:hover {
+    background-color: var(--accent-mint-hover);
+    transform: translateY(-1px);
+}
+
+.room-game-btn.stop {
+    background-color: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.room-game-btn.stop:hover {
+    background-color: #ef4444;
+    color: #ffffff;
+}
+
+/* Modal Game Settings */
+.game-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+}
+
+.game-modal {
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    width: 90%;
+    max-width: 460px;
+    padding: 24px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+}
+
+.game-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.game-modal-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--accent-mint);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.game-modal-close {
+    background: transparent;
+    border: none;
+    color: #a1a1aa;
+    font-size: 1.25rem;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.game-modal-close:hover {
+    color: #ffffff;
+}
+
+.game-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.game-modal-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.game-modal-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #a1a1aa;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.game-modal-input,
+.game-modal-select {
+    width: 100%;
+    background: #161616;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: #ffffff;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.game-modal-input:focus,
+.game-modal-select:focus {
+    border-color: var(--accent-mint);
+}
+
+.game-modal-btn {
+    width: 100%;
+    background: var(--accent-mint);
+    color: var(--text-dark);
+    font-weight: 700;
+    font-size: 0.875rem;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-top: 8px;
+}
+
+.game-modal-btn:hover {
+    background: var(--accent-mint-hover);
+    transform: translateY(-1px);
+}
+
+.game-modal-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Game Lobby UI */
+.game-lobby-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    padding: 20px;
+}
+
+.game-mystery-card {
+    width: 180px;
+    height: 180px;
+    background: #161616;
+    border: 2px dashed rgba(255, 255, 255, 0.15);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+    color: #333;
+    font-weight: 800;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    animation: pulse-glow 2s infinite ease-in-out;
+}
+
+.game-mystery-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-top: 10px;
+    text-align: center;
+}
+
+.game-mystery-subtitle {
+    font-size: 0.875rem;
+    color: #a1a1aa;
+    text-align: center;
+    margin-top: 4px;
+}
+
+.game-leaderboard {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 12px;
+}
+
+.game-leaderboard-title {
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--accent-mint);
+    margin-bottom: 12px;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 8px;
+}
+
+.game-leaderboard-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.game-leaderboard-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 8px;
+    font-size: 0.875rem;
+}
+
+.game-leaderboard-item.winner-1 {
+    border-left: 3px solid #ffd700;
+    background: rgba(255, 215, 0, 0.03);
+}
+
+.game-leaderboard-item.winner-2 {
+    border-left: 3px solid #c0c0c0;
+}
+
+.game-leaderboard-item.winner-3 {
+    border-left: 3px solid #cd7f32;
+}
+
+.game-leaderboard-name {
+    font-weight: 600;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.game-leaderboard-score {
+    font-weight: 700;
+    color: var(--accent-mint);
+}
+
+/* Game Layout Grid adjustment */
+.room-main.game-layout {
+    grid-template-columns: 1fr 340px;
+}
+
+/* Game Info Panel on Right Top */
+.game-info-panel {
+    background: var(--bg-panel);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+}
+
+.game-info-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: #92c1bf;
+}
+
+/* Animations */
+@keyframes pulse-glow {
+
+    0%,
+    100% {
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    50% {
+        box-shadow: 0 8px 32px rgba(47, 214, 158, 0.2);
+        border-color: rgba(47, 214, 158, 0.4);
     }
 }

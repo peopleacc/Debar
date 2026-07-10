@@ -262,7 +262,7 @@ export default function DashboardClient({ session }: Props) {
                         <div className="dash-search-container">
                             <div className="dash-search-wrapper">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                                    <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
                                 </svg>
                                 <input
                                     type="text"
@@ -274,7 +274,7 @@ export default function DashboardClient({ session }: Props) {
                             </div>
                             <button className="dash-filter-btn" title="Filter">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
                                 </svg>
                             </button>
                             {rooms.length > 0 && (
@@ -404,30 +404,7 @@ export default function DashboardClient({ session }: Props) {
                     )}
 
                     {/* Bottom Features Cards */}
-                    <div className="dash-bottom-cards">
-                        <div className="dash-mini-card">
-                            <div className="dash-mini-icon-box">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-                                </svg>
-                            </div>
-                            <div className="dash-mini-info">
-                                <h4>Quick Start</h4>
-                                <p>Mulai sesi jam instan dengan playlist rekomendasi AI berdasarkan mood Anda.</p>
-                            </div>
-                        </div>
-                        <div className="dash-mini-card">
-                            <div className="dash-mini-icon-box">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                                </svg>
-                            </div>
-                            <div className="dash-mini-info">
-                                <h4>Community Rooms</h4>
-                                <p>Temukan komunitas baru dan diskusikan album terbaru bersama para ahli.</p>
-                            </div>
-                        </div>
-                    </div>
+
                 </section>
 
                 {/* RIGHT COLUMN — Friend list */}

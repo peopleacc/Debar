@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# game manager (halaman admin untuk mengisi bank lagu)
+/app/game-manager/
+
+# test files
+test-*.js
+test-*.ts
+
+

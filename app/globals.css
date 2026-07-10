@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source "./game-manager/**/*.tsx";
+
 
 /* ===== Design Tokens ===== */
 :root {

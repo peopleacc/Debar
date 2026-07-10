@@ -7,9 +7,10 @@ import { supabase } from '@/lib/supabase'
 type Props = {
     isHost: boolean
     roomId: string
+    gameModeActive: boolean
 }
 
-export default function HiddenPlayer({ isHost, roomId }: Props) {
+export default function HiddenPlayer({ isHost, roomId, gameModeActive }: Props) {
     const playerRef = useRef<YouTubePlayer | null>(null)
     const {
         currentTrack, isPlaying, currentTimestamp,
@@ -30,6 +31,7 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
     const isPlayingRef = useRef(isPlaying)
     const isHostRef = useRef(isHost)
     const playlistStartedRef = useRef(playlistStarted)
+    const gameModeActiveRef = useRef(gameModeActive)
     const lastIndexRef = useRef(-1)
 
     useEffect(() => { playlistVideoIdsRef.current = playlistVideoIds }, [playlistVideoIds])
@@ -37,6 +39,7 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
     useEffect(() => { isPlayingRef.current = isPlaying }, [isPlaying])
     useEffect(() => { isHostRef.current = isHost }, [isHost])
     useEffect(() => { playlistStartedRef.current = playlistStarted }, [playlistStarted])
+    useEffect(() => { gameModeActiveRef.current = gameModeActive }, [gameModeActive])
 
     // Handle local mute
     useEffect(() => {
@@ -66,7 +69,7 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
                 if (ts !== undefined && !isNaN(ts)) setCurrentTimestamp(Math.floor(ts))
                 const dur = playerRef.current.getDuration()
                 if (dur > 0 && !isNaN(dur)) setDuration(Math.floor(dur))
-            } catch {}
+            } catch { }
         }, 1000)
         return () => clearInterval(interval)
     }, [isHost, setCurrentTimestamp, setDuration])
@@ -103,7 +106,7 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
             if (Math.abs(ts - currentTimestamp) > 3) {
                 playerRef.current?.seekTo(currentTimestamp, true)
             }
-        } catch {}
+        } catch { }
     }, [currentTimestamp, isHost])
 
     // Play/pause saat isPlaying berubah
@@ -128,6 +131,7 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
     // ==========================================
     useEffect(() => {
         if (!playerRef.current || playlistVideoIds.length === 0) return
+        if (gameModeActive) return // JANGAN load playlist utama jika sedang Game Mode!
 
         // Load playlist bawaan YouTube
         playerRef.current.loadPlaylist({
@@ -136,18 +140,18 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
             startSeconds: currentTimestamp > 0 ? currentTimestamp : 0,
         })
         lastIndexRef.current = playlistIndex
-    }, [playlistVideoIds]) // Hanya re-run saat playlist berubah (bukan index)
+    }, [playlistVideoIds, gameModeActive]) // Re-run when playlist changes or when game mode changes
 
-    // Listener: sync playlist index saat berubah dari Supabase
     useEffect(() => {
         if (isHost || !playerRef.current || playlistVideoIds.length === 0) return
+        if (gameModeActive) return // JANGAN sync playlist jika sedang Game Mode!
         if (playlistIndex !== lastIndexRef.current) {
             try {
                 playerRef.current.playVideoAt(playlistIndex)
                 lastIndexRef.current = playlistIndex
-            } catch {}
+            } catch { }
         }
-    }, [playlistIndex, isHost, playlistVideoIds])
+    }, [playlistIndex, isHost, playlistVideoIds, gameModeActive])
 
     // ==========================================
     // Handle UI skip buttons (Next/Prev) dari PlayerControls
@@ -236,7 +240,7 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
                         playbackRate: 1,
                         position: isNaN(currentTimestamp) || currentTimestamp < 0 || currentTimestamp > duration ? 0 : currentTimestamp
                     })
-                } catch (e) {}
+                } catch (e) { }
             }
 
             navigator.mediaSession.setActionHandler('nexttrack', () => {
@@ -268,7 +272,7 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
     return (
         <div style={{ position: 'fixed', bottom: 0, right: 0, width: '1px', height: '1px', overflow: 'hidden', zIndex: -1 }}>
             <YouTube
-                videoId={playlistVideoIds[0] || currentTrack?.ytVideoId || ''}
+                videoId={((gameModeActive ? currentTrack?.ytVideoId : playlistVideoIds[0]) || currentTrack?.ytVideoId || '')}
                 opts={{
                     width: '10',
                     height: '10',
@@ -277,8 +281,8 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
                 onReady={(e) => {
                     playerRef.current = e.target
 
-                    // Jika ada playlist aktif, load playlist
-                    if (playlistVideoIdsRef.current.length > 0) {
+                    // Jika ada playlist aktif dan tidak sedang Game Mode, load playlist
+                    if (playlistVideoIdsRef.current.length > 0 && !gameModeActiveRef.current) {
                         e.target.loadPlaylist({
                             playlist: playlistVideoIdsRef.current,
                             index: playlistIndexRef.current,
@@ -290,6 +294,11 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
                 onStateChange={async (e) => {
                     // ENDED (state 0) — bisa jadi per lagu, atau seluruh playlist habis
                     if (e.data === 0 && isHostRef.current) {
+                        if (gameModeActiveRef.current) {
+                            // Dalam Game Mode, biarkan game manager / timer yang memproses reveal & next-round.
+                            // Jangan reset playlist room utama.
+                            return
+                        }
                         const currentIdx = playerRef.current?.getPlaylistIndex() ?? playlistIndexRef.current
                         const totalTracks = playlistVideoIdsRef.current.length
                         // HANYA panggil handlePlaylistEnded jika ini benar-benar lagu TERAKHIR di playlist
@@ -300,6 +309,10 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
 
                     // PLAYING (state 1) — update now playing info saat lagu berubah di playlist
                     if (e.data === 1 && playerRef.current) {
+                        if (gameModeActiveRef.current) {
+                            // JANGAN update playlist/track info jika sedang Game Mode!
+                            return
+                        }
                         try {
                             const currentIdx = playerRef.current.getPlaylistIndex()
                             if (currentIdx >= 0 && currentIdx !== lastIndexRef.current) {
@@ -349,7 +362,7 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
                                     }
                                 }
                             }
-                        } catch {}
+                        } catch { }
                     }
 
                     // Jika video baru dimuat dan status isPlaying, paksa play
@@ -361,9 +374,13 @@ export default function HiddenPlayer({ isHost, roomId }: Props) {
                     console.warn('YouTube Player Error:', e.data)
                     // Jika Host yang mengontrol playlist, lakukan skip
                     if (isHostRef.current && playerRef.current) {
+                        if (gameModeActiveRef.current) {
+                            // Dalam Game Mode, jangan skip playlist utama jika ada error lagu kuis
+                            return
+                        }
                         const currentIdx = playerRef.current.getPlaylistIndex() ?? playlistIndexRef.current
                         const totalTracks = playlistVideoIdsRef.current.length
-                        
+
                         if (currentIdx < totalTracks - 1) {
                             // Langsung skip ke lagu berikutnya di playlist
                             playerRef.current.playVideoAt(currentIdx + 1)

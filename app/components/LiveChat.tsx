@@ -7,6 +7,9 @@ type Props = {
     userId: string
     userName: string
     isHost?: boolean
+    gameModeActive?: boolean
+    correctGuessers?: string[]
+    correctAnswer?: string | null
 }
 
 type PlaylistRequest = {
@@ -27,7 +30,17 @@ type ChatMessage = {
     created_at: string
 }
 
-export default function LiveChat({ roomId, userId, userName, isHost = false }: Props) {
+
+
+export default function LiveChat({
+    roomId,
+    userId,
+    userName,
+    isHost = false,
+    gameModeActive = false,
+    correctGuessers = [],
+    correctAnswer = null
+}: Props) {
     const [messages, setMessages] = useState<ChatMessage[]>([])
     const [playlistRequests, setPlaylistRequests] = useState<PlaylistRequest[]>([])
     const [input, setInput] = useState('')
@@ -64,13 +77,16 @@ export default function LiveChat({ roomId, userId, userName, isHost = false }: P
                 filter: `room_id=eq.${roomId}`
             }, (payload) => {
                 const m = payload.new
-                setMessages((prev) => [...prev, {
-                    id: m.id,
-                    user_id: m.user_id,
-                    user_name: m.user_name || 'Anonim',
-                    message: m.message,
-                    created_at: m.created_at,
-                }])
+                setMessages((prev) => {
+                    if (prev.some(x => x.id === m.id)) return prev
+                    return [...prev, {
+                        id: m.id,
+                        user_id: m.user_id,
+                        user_name: m.user_name || 'Anonim',
+                        message: m.message,
+                        created_at: m.created_at,
+                    }]
+                })
             })
             .subscribe()
 
@@ -99,7 +115,12 @@ export default function LiveChat({ roomId, userId, userName, isHost = false }: P
 
     async function handleSend() {
         if (!input.trim() || sending) return
+        
+
+
         setSending(true)
+        const typedMessage = input.trim()
+        setInput('') // reset input box segera untuk instant feedback
 
         try {
             const res = await fetch('/api/chat', {
@@ -109,20 +130,31 @@ export default function LiveChat({ roomId, userId, userName, isHost = false }: P
                     roomId,
                     userId,
                     userName,
-                    message: input.trim(),
+                    message: typedMessage,
                 }),
             })
 
-            if (!res.ok) {
+            if (res.ok) {
+                const newMsg = await res.json()
+                setMessages((prev) => {
+                    if (prev.some(x => x.id === newMsg.id)) return prev
+                    return [...prev, {
+                        id: newMsg.id,
+                        user_id: newMsg.user_id,
+                        user_name: newMsg.user_name || 'Anonim',
+                        message: newMsg.message,
+                        created_at: newMsg.created_at,
+                    }]
+                })
+            } else {
                 const text = await res.text()
                 console.error('Gagal kirim chat, status:', res.status, 'response:', text)
             }
         } catch (err) {
             console.error('Gagal kirim chat (network):', err)
+        } finally {
+            setSending(false)
         }
-
-        setInput('')
-        setSending(false)
     }
 
     function formatTime(dateStr: string) {
@@ -180,18 +212,24 @@ export default function LiveChat({ roomId, userId, userName, isHost = false }: P
                     Cara termudah: Tampilkan messages, lalu playlistRequests di bagian bawah sebelum input
                 */}
 
-                {messages.map((m) => (
-                    <div
-                        key={m.id}
-                        className={`live-chat-msg ${m.user_id === userId ? 'own' : ''}`}
-                    >
-                        <div className="live-chat-msg-header">
-                            <span className="live-chat-msg-name">{m.user_name}</span>
-                            <span className="live-chat-msg-time">{formatTime(m.created_at)}</span>
+                {messages.map((m) => {
+                    const isSystem = m.user_id === 'SYSTEM'
+                    
+                    return (
+                        <div
+                            key={m.id}
+                            className={`live-chat-msg ${m.user_id === userId ? 'own' : ''} ${isSystem ? 'system-msg' : ''}`}
+                        >
+                            <div className="live-chat-msg-header">
+                                <span className="live-chat-msg-name">
+                                    {m.user_name}
+                                </span>
+                                <span className="live-chat-msg-time">{formatTime(m.created_at)}</span>
+                            </div>
+                            <p className="live-chat-msg-text">{m.message}</p>
                         </div>
-                        <p className="live-chat-msg-text">{m.message}</p>
-                    </div>
-                ))}
+                    )
+                })}
 
                 {/* Render Playlist Requests */}
                 {playlistRequests.map((req) => (
@@ -238,6 +276,7 @@ export default function LiveChat({ roomId, userId, userName, isHost = false }: P
                         placeholder="Ketik pesan..."
                         className="live-chat-input"
                         maxLength={500}
+                        disabled={sending}
                     />
                     <button
                         onClick={handleSend}
@@ -416,6 +455,20 @@ export default function LiveChat({ roomId, userId, userName, isHost = false }: P
                 .live-chat-request-status.pending { color: var(--accent-mint, #2fd69e); opacity: 0.8; }
                 .live-chat-request-status.accepted { color: var(--accent-mint, #2fd69e); }
                 .live-chat-request-status.rejected { color: #f87171; }
+
+                /* System Messages (Game Answer Notifications) */
+                .live-chat-msg.system-msg {
+                    background: rgba(255, 215, 0, 0.08);
+                    border: 1px solid rgba(255, 215, 0, 0.2);
+                    border-left: 3px solid #ffd700;
+                }
+                .live-chat-msg.system-msg .live-chat-msg-name {
+                    color: #ffd700;
+                }
+                .live-chat-msg.system-msg .live-chat-msg-text {
+                    color: #fde68a;
+                    font-weight: 600;
+                }
 
             `}</style>
         </div>
