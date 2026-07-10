@@ -48,3 +48,4 @@ test-*.js
 test-*.ts
 
 
+simulate-game.js

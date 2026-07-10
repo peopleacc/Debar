@@ -71,6 +71,7 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
         isTransitioningRef.current = val
     }
     const [skippingRound, setSkippingRound] = useState(false)
+    const checkingTimeoutRef = useRef(false)
 
     // Guess Input States
     const [guessInput, setGuessInput] = useState('')
@@ -266,8 +267,14 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
         const checkTimer = async () => {
             const end = new Date(gameRoundEndAt).getTime()
             const now = Date.now()
-            if (now >= end && !revealAnswerRef.current && !isTransitioningRef.current) {
-                setIsTransitioning(true) // Set ke true langsung untuk mematikan timer/ticks berikutnya
+            if (now >= end && !revealAnswerRef.current && !isTransitioningRef.current && !checkingTimeoutRef.current) {
+                // Pakai ref terpisah (bukan setIsTransitioning) untuk mencegah tick setInterval
+                // berikutnya masuk lagi selagi fetch di bawah masih berjalan. Sebelumnya ini pakai
+                // setIsTransitioning(true), tapi triggerRevealAndNextRound() punya guard yang justru
+                // membaca isTransitioningRef — jadi begitu di-set true di sini, triggerRevealAndNextRound
+                // langsung return tanpa melakukan reveal/next-round sama sekali, dan UI macet selamanya
+                // di "Waktu Habis! Menunggu reveal..." karena tidak ada yang mengembalikan isTransitioning.
+                checkingTimeoutRef.current = true
 
                 try {
                     // Waktu habis! Ambil jawaban benar lalu reveal
@@ -279,13 +286,11 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
 
                     if (data && data.game_mode_active && data.game_correct_answer && !data.game_correct_answer.startsWith('WINNER:')) {
                         await triggerRevealAndNextRound(data.game_correct_answer)
-                    } else {
-                        // Jika game sudah mati / pemenang sudah ada, reset lock
-                        setIsTransitioning(false)
                     }
                 } catch (err) {
                     console.error('Error auto-reveal:', err)
-                    setIsTransitioning(false)
+                } finally {
+                    checkingTimeoutRef.current = false
                 }
             }
         }
@@ -470,18 +475,15 @@ export default function RoomClient({ roomId, roomCode, roomName, userId, userNam
 
                 // Cek apakah semua orang di list pada room sudah menjawab dengan benar (hanya Host yang memicu skip)
                 if (isHost && isNowActive && !isTransitioningRef.current && !revealAnswerRef.current && data.game_correct_answer && !data.game_correct_answer.startsWith('WINNER:')) {
-                    // Ambil daftar pemain terdaftar (non-guest) di room
+                    // Ambil daftar pemain terdaftar (non-guest) di room — guest memang tidak bisa
+                    // menebak sama sekali (diblokir di handleSendGuess), jadi guest wajar dikecualikan.
+                    // Host TIDAK dikecualikan lagi: sebelumnya Host selalu dianggap "sudah menjawab"
+                    // begitu ada pemain lain, sehingga ronde langsung skip begitu 1 pemain lain benar
+                    // walau Host sendiri belum sempat menjawab. Sekarang semua pemain terdaftar (Host
+                    // termasuk) harus menjawab benar dulu; kalau belum semua, tunggu sampai waktu habis.
                     const registeredPlayers = participantScoresRef.current.filter(p => p.userId && !p.userId.startsWith('guest_'))
 
-                    // Kecualikan host jika ada pemain lain di room
-                    const playersToCompare = registeredPlayers.filter(p => {
-                        if (registeredPlayers.length > 1) {
-                            return p.userId !== userId
-                        }
-                        return true
-                    })
-
-                    const allAnswered = playersToCompare.length > 0 && playersToCompare.every(p => newGuessers.includes(p.userId))
+                    const allAnswered = registeredPlayers.length > 0 && registeredPlayers.every(p => newGuessers.includes(p.userId))
 
                     if (allAnswered) {
                         triggerRevealAndNextRound(data.game_correct_answer)
